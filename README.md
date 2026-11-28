@@ -2,7 +2,7 @@
 
 Outil de gestion du risque pour le trading de futures, en **un seul fichier HTML** (aucune dépendance, aucun serveur). Il est pensé pour être utilisé sur téléphone pendant la séance.
 
-**Version actuelle : v7** (28/11/2026). Le numéro de version est affiché en bas de l'outil.
+**Version actuelle : v8** (28/11/2026). Le numéro de version est affiché en bas de l'outil.
 
 ## Ce que fait l'outil
 
@@ -25,7 +25,9 @@ Outil de gestion du risque pour le trading de futures, en **un seul fichier HTML
 
 Le thème est **sombre par défaut**. Les boutons « Thème » et « Plein écran » sont tout en bas de la page, au-dessus du numéro de version. Le choix du thème n'est pas mémorisé.
 
-Après chaque trade, le P&L du jour peut être corrigé directement dans la carte « Progression » (« Corriger le P&L du jour »).
+Deux champs discrets, **sans libellé**, sont placés sous « Perte max » et « Gain probable » : saisir le **risque réellement pris** (à gauche) et/ou le **gain réellement encaissé** (à droite) avant d'appuyer sur Perdu / Gagné. Laissés vides, l'outil utilise ses valeurs calculées. Ils se vident après chaque trade.
+
+Le P&L du jour peut aussi être corrigé dans la carte « Progression » (« Corriger le P&L du jour »).
 
 ## Déploiement sur GitHub Pages
 
@@ -43,7 +45,7 @@ L'outil se déploie tel quel, sans étape de build.
 1. Dans le script, modifier la ligne :
 
    ```js
-   var VERSION='v7',BUILD='28/11/2026';
+   var VERSION='v8',BUILD='28/11/2026';
    ```
 
 2. Ajouter une ligne au journal des versions ci-dessous.
@@ -69,6 +71,7 @@ Les réglages et l'état (P&L, historique, comptes) sont enregistrés dans le **
 
 | Version | Date | Changements |
 |---------|------|-------------|
+| v8 | 28/11/2026 | Retour des champs « risque réel » et « gain réel », au minimum de texte : deux champs sans libellé sous « Perte max » et « Gain probable » |
 | v7 | 28/11/2026 | Écran épuré : retrait des lignes d'infos secondaires sous le montant du prochain trade, des champs « risque réel » et « gain réel », et du titre en haut ; thème et plein écran déplacés en bas |
 | v6 | 28/11/2026 | Numéro de version affiché dans l'outil ; bouton plein écran ; thème sombre par défaut ; README |
 | v5 | — | Version précédente |
