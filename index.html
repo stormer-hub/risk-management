@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,8 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Plan">
-<meta name="theme-color" content="#f1f4f6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e151b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0e151b">
 <title>Plan évaluation et financé</title>
 <style>
 :root{
@@ -103,7 +102,8 @@ button.theme{min-height:44px;min-width:64px}
 </head>
 <body>
 <main>
-  <div class="row"><h1 id="title">Plan</h1><button class="theme" id="theme" type="button">Thème</button></div>
+  <div class="row"><h1 id="title">Plan</h1><span><button class="theme" id="fs" type="button">Plein écran</button><button class="theme" id="theme" type="button">Thème</button></span></div>
+  <div class="mute" id="fsnote" hidden style="margin-top:-6px"></div>
 
 
   <div id="banner" class="go">GO<small></small></div>
@@ -185,6 +185,7 @@ button.theme{min-height:44px;min-width:64px}
   </section>
 
   <section class="card"><ul id="rules"></ul></section>
+  <div class="mute" id="ver" style="text-align:center"></div>
 </main>
 <script>
 (function(){
@@ -347,6 +348,21 @@ button.theme{min-height:44px;min-width:64px}
     if(!st){st=JSON.parse(localStorage.getItem('planv2')||'null');if(st&&st.slots){Object.keys(st.slots).forEach(function(k){var i=st.slots[k].inp||{};i.rs=1.2;i.rx=15;i.rr=2.5})}}
     if(st){acct=st.acct||'sig';phase=st.phase||'eval';slots=st.slots||{};pauseUntil=+st.pu||0}}catch(e){}
   loadSlot();render();
+  var VERSION='v6',BUILD='28/11/2026';
+  $('ver').textContent='Version '+VERSION+' · '+BUILD;
+  document.title='Plan évaluation et financé · '+VERSION;
+  var de=document.documentElement,fsBtn=$('fs'),fsNote=$('fsnote');
+  var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true;
+  if(standalone){fsBtn.hidden=true}
+  fsBtn.addEventListener('click',function(){
+    var req=de.requestFullscreen||de.webkitRequestFullscreen,exit=document.exitFullscreen||document.webkitExitFullscreen;
+    var on=document.fullscreenElement||document.webkitFullscreenElement;
+    if(req){try{var r=on?exit.call(document):req.call(de,{navigationUI:'hide'});if(r&&r.catch)r.catch(function(){})}catch(e){}return}
+    fsNote.textContent='iPhone : Partager → « Sur l’écran d’accueil », puis ouvre l’icône créée : l’outil s’affiche alors en plein écran, sans barre Safari.';
+    fsNote.hidden=!fsNote.hidden;
+  });
+  function fsSync(){var on=document.fullscreenElement||document.webkitFullscreenElement;fsBtn.textContent=on?'Quitter plein écran':'Plein écran'}
+  document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);
   var lastK='';
   setInterval(function(){var c=cfg(),n=nowParis(),w=c.bs<c.be&&n>=c.bs&&n<c.be,k=(w?'w'+Math.ceil(c.be-n):'o')+(pauseUntil>Date.now()?'p'+Math.ceil((pauseUntil-Date.now())/1000):'');if(k!==lastK){lastK=k;render()}},1000);
 })();
