@@ -1,1 +1,72 @@
-# risk-management
+# risk-management# 
+Plan évaluation et financé
+
+Outil de gestion du risque pour le trading de futures, en **un seul fichier HTML** (aucune dépendance, aucun serveur). Il est pensé pour être utilisé sur téléphone pendant la séance.
+
+**Version actuelle : v6** (28/11/2026). Le numéro de version est affiché en bas de l'outil.
+
+## Ce que fait l'outil
+
+- Affiche un feu **GO / pas GO** avant chaque trade.
+- Calcule le **risque à prendre** sur le prochain trade, la perte max et le gain probable.
+- Gère deux types de compte, chacun avec une phase **Évaluation** et une phase **Financé** :
+  - **Signature (statique)**
+  - **Rapide EOD 50K**
+- Suit le P&L du jour, l'historique des trades (Gagné / Perdu / Annuler), la progression vers l'objectif et le plancher de drawdown.
+- Applique les règles de discipline : trades max par jour, pertes d'affilée max, pause après pertes, plage horaire interdite (heure de Paris).
+- Réglages modifiables par compte et par phase (buffer, objectif, consistance, risque minimal, etc.).
+
+## Utilisation
+
+1. Ouvrir la page (voir la section Déploiement).
+2. Choisir le compte et la phase (Évaluation / Financé).
+3. Avant chaque trade : valider le setup (« Setup complet et valide ») puis prendre le risque affiché.
+4. Après le trade : appuyer sur **Gagné** ou **Perdu**.
+5. En fin de journée : **Clôturer la journée**.
+
+Le thème est **sombre par défaut**. Le bouton « Thème » permet de passer en clair (le choix n'est pas mémorisé).
+
+## Déploiement sur GitHub Pages
+
+L'outil se déploie tel quel, sans étape de build.
+
+1. Nommer le fichier **`index.html`** à la racine du dépôt (ou du dossier publié). Cela donne une URL propre, sans accents ni espaces.
+2. Dépôt GitHub → **Settings → Pages** → *Build and deployment* → source **Deploy from a branch**, branche `main`, dossier `/ (root)`.
+3. Chaque `git push` sur `main` redéploie la page (comptez une à deux minutes).
+4. La page est accessible à l'adresse `https://<utilisateur>.github.io/<dépôt>/`.
+
+## Mettre à jour la version
+
+À chaque modification, avant de faire le commit :
+
+1. Dans le script, modifier la ligne :
+
+   ```js
+   var VERSION='v6',BUILD='28/11/2026';
+   ```
+
+2. Ajouter une ligne au journal des versions ci-dessous.
+3. Commit et push.
+
+Pour savoir quelle version est chargée sur le téléphone, regarder le bas de la page. Si l'ancienne version s'affiche encore après un déploiement, recharger la page sans cache (ou fermer et rouvrir l'icône de l'écran d'accueil).
+
+## Plein écran sur téléphone
+
+- **Android (Chrome)** : bouton « Plein écran » en haut de l'outil.
+- **iPhone (Safari)** : Apple n'autorise pas le plein écran pour une page web. Ouvrir la page, appuyer sur Partager → **« Sur l'écran d'accueil »**, puis lancer l'outil depuis l'icône créée : il s'affiche sans barre Safari.
+
+## Données et sauvegarde
+
+Les réglages et l'état (P&L, historique, comptes) sont enregistrés dans le **`localStorage` du navigateur**, uniquement sur l'appareil utilisé.
+
+- Rien n'est envoyé sur un serveur et rien n'est stocké dans le dépôt.
+- Les données sont liées à l'adresse de la page : changer de domaine ou de dépôt repart de zéro.
+- Vider les données du navigateur ou du site efface l'état de l'outil.
+- Une icône d'écran d'accueil sur iPhone peut avoir son propre stockage, séparé de Safari.
+
+## Journal des versions
+
+| Version | Date | Changements |
+|---------|------|-------------|
+| v6 | 28/11/2026 | Numéro de version affiché dans l'outil ; bouton plein écran ; thème sombre par défaut ; README |
+| v5 | — | Version précédente |
