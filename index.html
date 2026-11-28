@@ -57,6 +57,7 @@ button:disabled{opacity:.35;cursor:default}
 .chip{padding:4px 10px;border-radius:999px;font-weight:700;font-size:14px;border:1px solid var(--line)}
 .chip.w{color:var(--go);border-color:var(--go)}.chip.l{color:var(--no);border-color:var(--no)}
 ul{margin:0;padding-left:20px;font-size:16px;display:grid;gap:6px}
+.mini{width:104px;font-size:18px;padding:6px 8px;text-align:center;margin-top:6px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .foot{display:flex;justify-content:center;gap:12px}
 .theme{background:none;border:none;font-size:13px;color:var(--mute);padding:4px;flex:0}
@@ -113,8 +114,8 @@ button.theme{min-height:44px;min-width:64px}
     <div class="mute">Prochain trade : risque à prendre <span id="tn"></span></div>
     <div class="big" id="R">0 $</div>
     <div class="pair">
-      <div><div class="mute">Perte max</div><div class="mid2 loss" id="loss"></div></div>
-      <div><div class="mute">Gain probable</div><div class="mid2 gain" id="gain"></div></div>
+      <div><div class="mute">Perte max</div><div class="mid2 loss" id="loss"></div><input id="rreal" class="mini" type="number" inputmode="decimal" step="1" placeholder="réel" aria-label="Risque réel pris en dollars"></div>
+      <div><div class="mute">Gain probable</div><div class="mid2 gain" id="gain"></div><input id="greal" class="mini" type="number" inputmode="decimal" step="5" placeholder="réel" aria-label="Gain réel encaissé en dollars"></div>
     </div>
     <div class="row" id="grow" style="margin-top:12px"><label for="gday" class="mute">Objectif du jour ($, vide = auto)</label><input id="gday" type="number" inputmode="decimal" step="10" placeholder="auto" style="width:110px"></div>
   </section>
@@ -233,7 +234,10 @@ button.theme{min-height:44px;min-width:64px}
     }else{R=Math.max(c.rm,((S.built||C>=c.D+c.M)?c.g:c.gb)*C)}
     if(isEval&&total>=c.T&&!daysOk0)R=c.rm;
     R=Math.max(1,Math.round(R/5)*5);R=Math.min(R,Math.max(1,Math.floor(C)));
+    var rv=parseFloat(String($('rreal').value).replace(',','.'));
+    if(!isNaN(rv)&&rv>0)R=Math.min(rv,Math.max(1,Math.floor(C)));
     curR=R;curTP=Math.round(R*c.rr);curGain=Math.round(R*Math.min(c.rr,c.rs));
+    var gr=parseFloat(String($('greal').value).replace(',','.'));if(!isNaN(gr)&&gr>0)curGain=Math.round(gr);
     var nl=Math.floor(C/Math.max(1,R));
     var best=Math.max.apply(null,S.days.concat([S.d,0]));
     var daysDone=S.days.length+(S.hist.length>0?1:0);
@@ -248,7 +252,7 @@ button.theme{min-height:44px;min-width:64px}
     var armed=!!S.armed&&!over;
     var pRem=pauseUntil-Date.now(),inPause=pRem>0&&!over,nowM=nowParis(),inWin=c.bs<c.be&&nowM>=c.bs&&nowM<c.be,minsLeft=Math.max(1,Math.ceil(c.be-nowM));
     var show=!over;
-    $('R').textContent=show?fmt(R):'— $';$('loss').textContent=show?'−'+fmt(R):'—';$('gain').textContent=show?fmtS(curGain):'—';
+    $('rreal').style.visibility=$('greal').style.visibility=show?'':'hidden';$('R').textContent=show?fmt(R):'— $';$('loss').textContent=show?'−'+fmt(R):'—';$('gain').textContent=show?fmtS(curGain):'—';
     $('tn').textContent='(trade '+(S.hist.length+1)+' sur '+c.mt+')';
     $('grow').style.display=(isEval&&c.cs>0)?'':'none';
     $('bw').textContent='Gagné '+fmtS(curGain);$('bl').textContent='Perdu −'+fmt(R);
@@ -313,21 +317,21 @@ button.theme{min-height:44px;min-width:64px}
   $('acct').addEventListener('change',function(){sw($('acct').value,phase)});
   $('t1').addEventListener('click',function(){sw(acct,'eval')});
   $('t2').addEventListener('click',function(){sw(acct,'fund')});
-  $('bw').addEventListener('click',function(){S.d+=curGain;S.hist.push(curGain);S.armed=false;(S.log=S.log||[]).push(1);render()});
-  $('bl').addEventListener('click',function(){S.d-=curR;S.hist.push(-curR);S.armed=false;(S.log=S.log||[]).push(0);if(lossRun()>=cfg().ml)pauseUntil=Date.now()+cfg().pm*60000;render()});
+  $('bw').addEventListener('click',function(){S.d+=curGain;S.hist.push(curGain);S.armed=false;(S.log=S.log||[]).push(1);$('rreal').value='';$('greal').value='';render()});
+  $('bl').addEventListener('click',function(){S.d-=curR;S.hist.push(-curR);S.armed=false;(S.log=S.log||[]).push(0);if(lossRun()>=cfg().ml)pauseUntil=Date.now()+cfg().pm*60000;$('rreal').value='';$('greal').value='';render()});
   $('undo').addEventListener('click',function(){if(S.hist.length){var u=S.hist.pop();S.d-=u;if(S.log&&S.log.length)S.log.pop();if(u<0)pauseUntil=0;render()}});
-  $('reset').addEventListener('click',function(){S=fresh();render()});
+  $('reset').addEventListener('click',function(){S=fresh();$('rreal').value='';$('greal').value='';render()});
   $('fclose').addEventListener('click',function(){
     var c=cfg();
     if(S.hist.length>0)S.days.push(S.d);
     S.P+=S.d;S.Pk=Math.max(S.Pk,S.P);
     if(phase==='fund'){var cc=S.P-floorOf(c,S.Pk);if(cc>=c.D+c.M-1e-6)S.built=true;var w=Math.max(0,cc-(c.D+c.M));S.P-=w;S.fTot+=w}
-    S.d=0;S.hist=[];S.armed=false;S.nv=0;S.nc=0;$('gday').value='';render();
+    S.d=0;S.hist=[];S.armed=false;S.nv=0;S.nc=0;$('rreal').value='';$('greal').value='';$('gday').value='';render();
   });
   $('gok').addEventListener('click',function(){var t=new Date(),z=function(n){return ('0'+n).slice(-2)};S.armed=true;S.nv++;S.at=z(t.getHours())+':'+z(t.getMinutes())+':'+z(t.getSeconds());render()});
   $('gno').addEventListener('click',function(){S.armed=false;S.nc++;S.nv=Math.max(0,S.nv-1);render()});
   $('pd').addEventListener('input',function(){var v=parseFloat(String($('pd').value).replace(',','.'));if(!isNaN(v)){S.d=v;render()}});
-  IDS.concat(['tr']).forEach(function(id){$(id).addEventListener('input',render);$(id).addEventListener('change',render)});
+  IDS.concat(['rreal','greal','tr']).forEach(function(id){$(id).addEventListener('input',render);$(id).addEventListener('change',render)});
   $('theme').addEventListener('click',function(){
     var r=document.documentElement,dark=r.getAttribute('data-theme')==='dark'||(!r.getAttribute('data-theme')&&window.matchMedia('(prefers-color-scheme: dark)').matches);
     r.setAttribute('data-theme',dark?'light':'dark');
@@ -336,7 +340,7 @@ button.theme{min-height:44px;min-width:64px}
     if(!st){st=JSON.parse(localStorage.getItem('planv2')||'null');if(st&&st.slots){Object.keys(st.slots).forEach(function(k){var i=st.slots[k].inp||{};i.rs=1.2;i.rx=15;i.rr=2.5})}}
     if(st){acct=st.acct||'sig';phase=st.phase||'eval';slots=st.slots||{};pauseUntil=+st.pu||0}}catch(e){}
   loadSlot();render();
-  var VERSION='v7',BUILD='28/11/2026';
+  var VERSION='v8',BUILD='28/11/2026';
   $('ver').textContent='Version '+VERSION+' · '+BUILD;
   document.title='Plan évaluation et financé · '+VERSION;
   var de=document.documentElement,fsBtn=$('fs'),fsNote=$('fsnote');
