@@ -57,6 +57,8 @@ button:disabled{opacity:.35;cursor:default}
 .chip{padding:4px 10px;border-radius:999px;font-weight:700;font-size:14px;border:1px solid var(--line)}
 .chip.w{color:var(--go);border-color:var(--go)}.chip.l{color:var(--no);border-color:var(--no)}
 ul{margin:0;padding-left:20px;font-size:16px;display:grid;gap:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.foot{display:flex;justify-content:center;gap:12px}
 .theme{background:none;border:none;font-size:13px;color:var(--mute);padding:4px;flex:0}
 details summary{cursor:pointer;font-weight:600;font-size:15px}
 .acct{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -90,7 +92,6 @@ button.theme{min-height:44px;min-width:64px}
   .risk .pair{margin-top:6px}
   .risk .big{margin-top:2px}
   .risk .row{margin-top:6px!important}
-  .risk #note{margin-top:2px!important}
   #gate .row{margin:0}
   #gate #gok{margin-top:8px!important;padding:16px 10px!important}
   #gate #gno{margin-top:6px!important;min-height:42px}
@@ -102,8 +103,7 @@ button.theme{min-height:44px;min-width:64px}
 </head>
 <body>
 <main>
-  <div class="row"><h1 id="title">Plan</h1><span><button class="theme" id="fs" type="button">Plein écran</button><button class="theme" id="theme" type="button">Thème</button></span></div>
-  <div class="mute" id="fsnote" hidden style="margin-top:-6px"></div>
+  <h1 id="title" class="sr">Plan</h1>
 
 
   <div id="banner" class="go">GO<small></small></div>
@@ -116,11 +116,7 @@ button.theme{min-height:44px;min-width:64px}
       <div><div class="mute">Perte max</div><div class="mid2 loss" id="loss"></div></div>
       <div><div class="mute">Gain probable</div><div class="mid2 gain" id="gain"></div></div>
     </div>
-    <div class="mute" style="margin-top:10px" id="after"></div>
-    <div class="mute" style="margin-top:4px" id="note"></div>
     <div class="row" id="grow" style="margin-top:12px"><label for="gday" class="mute">Objectif du jour ($, vide = auto)</label><input id="gday" type="number" inputmode="decimal" step="10" placeholder="auto" style="width:110px"></div>
-    <div class="row" style="margin-top:12px"><label for="rreal" class="mute">Risque réel pris (contrats entiers)</label><input id="rreal" type="number" inputmode="decimal" step="1" placeholder="auto" style="width:110px"></div>
-    <div class="row" style="margin-top:12px"><label for="greal" class="mute">Gain réel encaissé ($, vide = estimé)</label><input id="greal" type="number" inputmode="decimal" step="5" placeholder="auto" style="width:110px"></div>
   </section>
 
   <section class='card' id='gate'>
@@ -185,6 +181,8 @@ button.theme{min-height:44px;min-width:64px}
   </section>
 
   <section class="card"><ul id="rules"></ul></section>
+  <div class="foot"><button class="theme" id="fs" type="button">Plein écran</button><button class="theme" id="theme" type="button">Thème</button></div>
+  <div class="mute" id="fsnote" hidden style="text-align:center"></div>
   <div class="mute" id="ver" style="text-align:center"></div>
 </main>
 <script>
@@ -235,10 +233,7 @@ button.theme{min-height:44px;min-width:64px}
     }else{R=Math.max(c.rm,((S.built||C>=c.D+c.M)?c.g:c.gb)*C)}
     if(isEval&&total>=c.T&&!daysOk0)R=c.rm;
     R=Math.max(1,Math.round(R/5)*5);R=Math.min(R,Math.max(1,Math.floor(C)));
-    var plan=R,rv=parseFloat(String($('rreal').value).replace(',','.'));
-    if(!isNaN(rv)&&rv>0)R=Math.min(rv,Math.max(1,Math.floor(C)));
     curR=R;curTP=Math.round(R*c.rr);curGain=Math.round(R*Math.min(c.rr,c.rs));
-    var gr=parseFloat(String($('greal').value).replace(',','.')),gReal=!isNaN(gr)&&gr>0;if(gReal)curGain=Math.round(gr);
     var nl=Math.floor(C/Math.max(1,R));
     var best=Math.max.apply(null,S.days.concat([S.d,0]));
     var daysDone=S.days.length+(S.hist.length>0?1:0);
@@ -256,13 +251,6 @@ button.theme{min-height:44px;min-width:64px}
     $('R').textContent=show?fmt(R):'— $';$('loss').textContent=show?'−'+fmt(R):'—';$('gain').textContent=show?fmtS(curGain):'—';
     $('tn').textContent='(trade '+(S.hist.length+1)+' sur '+c.mt+')';
     $('grow').style.display=(isEval&&c.cs>0)?'':'none';
-    $('after').textContent=show?('TP du setup : '+fmtS(curTP)+(gReal?' · gain saisi':' · estimé à '+(Math.round(Math.min(c.rr,c.rs)*10)/10).toString().replace('.',',')+' R')+' · coussin si perdu : '+fmt(C-R)+' · si gagné : '+fmt(C+curGain)):'';
-    var nt;
-    if(isEval&&c.cs>0)nt='Objectif du jour '+fmt(G)+' : reste '+fmt(Math.max(0,G-S.d))+' · après : reste '+fmt(Math.max(0,c.T-S.P-G))+' sur l’objectif'+(G>c.cs/100*c.T+0.5?' · au-dessus de '+c.cs+' % : profit total d’au moins '+fmt(Math.max(G,best)/(c.cs/100))+' requis':'');
-    else if(isEval)nt=last?'Un gain suffit pour atteindre l’objectif · contrats arrondis vers le bas':'Contrats = R ÷ (stop en points × $ par point), arrondi vers le bas';
-    else nt='Perte max du jour ('+c.ml+' pertes) : −'+fmt(c.ml*R)+' · pertes avant liquidation : '+nl+' · '+((S.built||C>=c.D+c.M)?'croisière '+Math.round(c.g*1000)/10:'montée '+Math.round(c.gb*1000)/10)+' % du coussin';
-    if(R!==plan)nt+=' · Plan : '+fmt(plan)+(R>plan+0.5?' (au-dessus : retire un contrat)':' (sous le plan, OK)');
-    $('note').textContent=nt;
     $('bw').textContent='Gagné '+fmtS(curGain);$('bl').textContent='Perdu −'+fmt(R);
     var h=$('hist');h.innerHTML='';
     S.hist.forEach(function(x){var s=document.createElement('span');s.className='chip '+(x>0?'w':'l');s.textContent=fmtS(x);h.appendChild(s)});
@@ -325,21 +313,21 @@ button.theme{min-height:44px;min-width:64px}
   $('acct').addEventListener('change',function(){sw($('acct').value,phase)});
   $('t1').addEventListener('click',function(){sw(acct,'eval')});
   $('t2').addEventListener('click',function(){sw(acct,'fund')});
-  $('bw').addEventListener('click',function(){S.d+=curGain;S.hist.push(curGain);S.armed=false;(S.log=S.log||[]).push(1);$('rreal').value='';$('greal').value='';render()});
-  $('bl').addEventListener('click',function(){S.d-=curR;S.hist.push(-curR);S.armed=false;(S.log=S.log||[]).push(0);$('rreal').value='';$('greal').value='';if(lossRun()>=cfg().ml)pauseUntil=Date.now()+cfg().pm*60000;render()});
+  $('bw').addEventListener('click',function(){S.d+=curGain;S.hist.push(curGain);S.armed=false;(S.log=S.log||[]).push(1);render()});
+  $('bl').addEventListener('click',function(){S.d-=curR;S.hist.push(-curR);S.armed=false;(S.log=S.log||[]).push(0);if(lossRun()>=cfg().ml)pauseUntil=Date.now()+cfg().pm*60000;render()});
   $('undo').addEventListener('click',function(){if(S.hist.length){var u=S.hist.pop();S.d-=u;if(S.log&&S.log.length)S.log.pop();if(u<0)pauseUntil=0;render()}});
-  $('reset').addEventListener('click',function(){S=fresh();$('rreal').value='';$('greal').value='';render()});
+  $('reset').addEventListener('click',function(){S=fresh();render()});
   $('fclose').addEventListener('click',function(){
     var c=cfg();
     if(S.hist.length>0)S.days.push(S.d);
     S.P+=S.d;S.Pk=Math.max(S.Pk,S.P);
     if(phase==='fund'){var cc=S.P-floorOf(c,S.Pk);if(cc>=c.D+c.M-1e-6)S.built=true;var w=Math.max(0,cc-(c.D+c.M));S.P-=w;S.fTot+=w}
-    S.d=0;S.hist=[];S.armed=false;S.nv=0;S.nc=0;$('rreal').value='';$('greal').value='';$('gday').value='';render();
+    S.d=0;S.hist=[];S.armed=false;S.nv=0;S.nc=0;$('gday').value='';render();
   });
   $('gok').addEventListener('click',function(){var t=new Date(),z=function(n){return ('0'+n).slice(-2)};S.armed=true;S.nv++;S.at=z(t.getHours())+':'+z(t.getMinutes())+':'+z(t.getSeconds());render()});
   $('gno').addEventListener('click',function(){S.armed=false;S.nc++;S.nv=Math.max(0,S.nv-1);render()});
   $('pd').addEventListener('input',function(){var v=parseFloat(String($('pd').value).replace(',','.'));if(!isNaN(v)){S.d=v;render()}});
-  IDS.concat(['rreal','greal','tr']).forEach(function(id){$(id).addEventListener('input',render);$(id).addEventListener('change',render)});
+  IDS.concat(['tr']).forEach(function(id){$(id).addEventListener('input',render);$(id).addEventListener('change',render)});
   $('theme').addEventListener('click',function(){
     var r=document.documentElement,dark=r.getAttribute('data-theme')==='dark'||(!r.getAttribute('data-theme')&&window.matchMedia('(prefers-color-scheme: dark)').matches);
     r.setAttribute('data-theme',dark?'light':'dark');
@@ -348,7 +336,7 @@ button.theme{min-height:44px;min-width:64px}
     if(!st){st=JSON.parse(localStorage.getItem('planv2')||'null');if(st&&st.slots){Object.keys(st.slots).forEach(function(k){var i=st.slots[k].inp||{};i.rs=1.2;i.rx=15;i.rr=2.5})}}
     if(st){acct=st.acct||'sig';phase=st.phase||'eval';slots=st.slots||{};pauseUntil=+st.pu||0}}catch(e){}
   loadSlot();render();
-  var VERSION='v6',BUILD='28/11/2026';
+  var VERSION='v7',BUILD='28/11/2026';
   $('ver').textContent='Version '+VERSION+' · '+BUILD;
   document.title='Plan évaluation et financé · '+VERSION;
   var de=document.documentElement,fsBtn=$('fs'),fsNote=$('fsnote');
