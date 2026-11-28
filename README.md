@@ -1,14 +1,13 @@
-# risk-management# 
-Plan évaluation et financé
+# Plan évaluation et financé
 
 Outil de gestion du risque pour le trading de futures, en **un seul fichier HTML** (aucune dépendance, aucun serveur). Il est pensé pour être utilisé sur téléphone pendant la séance.
 
-**Version actuelle : v6** (28/11/2026). Le numéro de version est affiché en bas de l'outil.
+**Version actuelle : v7** (28/11/2026). Le numéro de version est affiché en bas de l'outil.
 
 ## Ce que fait l'outil
 
 - Affiche un feu **GO / pas GO** avant chaque trade.
-- Calcule le **risque à prendre** sur le prochain trade, la perte max et le gain probable.
+- Calcule le **risque à prendre** sur le prochain trade, la perte max et le gain probable. L'écran est volontairement épuré : le montant du prochain trade doit se lire d'un coup d'œil.
 - Gère deux types de compte, chacun avec une phase **Évaluation** et une phase **Financé** :
   - **Signature (statique)**
   - **Rapide EOD 50K**
@@ -24,7 +23,9 @@ Outil de gestion du risque pour le trading de futures, en **un seul fichier HTML
 4. Après le trade : appuyer sur **Gagné** ou **Perdu**.
 5. En fin de journée : **Clôturer la journée**.
 
-Le thème est **sombre par défaut**. Le bouton « Thème » permet de passer en clair (le choix n'est pas mémorisé).
+Le thème est **sombre par défaut**. Les boutons « Thème » et « Plein écran » sont tout en bas de la page, au-dessus du numéro de version. Le choix du thème n'est pas mémorisé.
+
+Après chaque trade, le P&L du jour peut être corrigé directement dans la carte « Progression » (« Corriger le P&L du jour »).
 
 ## Déploiement sur GitHub Pages
 
@@ -42,7 +43,7 @@ L'outil se déploie tel quel, sans étape de build.
 1. Dans le script, modifier la ligne :
 
    ```js
-   var VERSION='v6',BUILD='28/11/2026';
+   var VERSION='v7',BUILD='28/11/2026';
    ```
 
 2. Ajouter une ligne au journal des versions ci-dessous.
@@ -68,5 +69,6 @@ Les réglages et l'état (P&L, historique, comptes) sont enregistrés dans le **
 
 | Version | Date | Changements |
 |---------|------|-------------|
+| v7 | 28/11/2026 | Écran épuré : retrait des lignes d'infos secondaires sous le montant du prochain trade, des champs « risque réel » et « gain réel », et du titre en haut ; thème et plein écran déplacés en bas |
 | v6 | 28/11/2026 | Numéro de version affiché dans l'outil ; bouton plein écran ; thème sombre par défaut ; README |
 | v5 | — | Version précédente |
