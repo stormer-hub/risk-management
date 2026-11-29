@@ -1,135 +1,111 @@
 # Plan évaluation et financé
 
-Outil de gestion du risque pour le trading de futures, en **un seul fichier HTML** (aucune dépendance, aucun serveur). Il est pensé pour être utilisé sur téléphone pendant la séance.
+Outil de gestion du risque pour les comptes de prop firm, en phase d'**évaluation** comme en phase **financée**. Il calcule le risque à prendre sur chaque trade, surveille le drawdown et applique tes règles de discipline : fenêtre de l'Open US, pertes d'affilée, nombre de trades et objectif du jour.
 
-**Version actuelle : v15** (29/11/2026). Le numéro de version est affiché en bas de l'outil.
+Version actuelle : **v19** (29/11/2026)
 
-## Ce que fait l'outil
+---
 
-- Affiche un feu **GO / pas GO** avant chaque trade.
-- Calcule le **risque à prendre** sur le prochain trade, la perte max et le gain probable. L'écran est volontairement épuré : le montant du prochain trade doit se lire d'un coup d'œil.
-- Gère deux types de compte, chacun avec une phase **Évaluation** et une phase **Financé** :
-  - **Signature (statique)**
-  - **Rapide EOD 50K**
-- Suit le P&L du jour, l'historique des trades (Gagné / Perdu / Annuler), la progression vers l'objectif et le drawdown restant.
-- Applique les règles de discipline : trades max par jour, pertes d'affilée max, pause après pertes, plage horaire interdite (heure de Paris).
-- Après 2 pertes d'affilée : écran rouge avec le minuteur de la pause (15 min) et la consigne **« VERROUILLE TON COMPTE »** : cliquer sur le verrouillage du compte de trading sur la plateforme, sans réfléchir.
-- Réglages modifiables par compte et par phase (drawdown initial, objectif, consistance, risque minimal, pourcentages de risque, etc.).
+## Installation
 
-## Vocabulaire
+L'outil tient dans un seul fichier HTML : `Gestion_risque_plan_évaluation_et_financé_v19.html`.
 
-- **Drawdown** : ce qu'il reste avant de perdre le compte. C'est toujours la grandeur affichée dans la carte de progression.
-- **Coussin** : n'existe qu'en **financé**. C'est la part du drawdown au-dessus du drawdown initial. Une fois le coussin à construire atteint, l'excédent est retirable (payout).
-- **Évaluation** : pas de coussin, seulement un objectif de profit.
+- **Ordinateur** : ouvre le fichier dans ton navigateur.
+- **iPhone** : ouvre le fichier dans Safari, puis Partager → « Sur l'écran d'accueil ». L'icône créée lance l'outil en plein écran, sans la barre de Safari.
+- **Android** : bouton « Plein écran » en bas de la page, ou « Ajouter à l'écran d'accueil » dans le navigateur.
 
-Comportement selon le compte :
+---
 
-| Compte | Drawdown | Exemple |
-|--------|----------|---------|
-| **Signature** (statique) | Drawdown initial + gains cumulés | 500 $ au départ, +300 $ → 800 $ le lendemain. Objectif +1 000 $ → drawdown de 1 500 $ ; affichage `800 $ / 1 500 $` |
-| **Rapide EOD 50K** (suiveur fin de journée) | Revient au drawdown initial à chaque clôture, jusqu'au verrouillage du plancher | 2 000 $ au départ, +300 $ en fin de journée → 2 000 $ le lendemain ; l'objectif de profit est rappelé sous le montant |
+## Utilisation avant chaque séance
 
-## Pré-réglages et règle de risque
+L'outil ne garde **jamais** l'état de ton compte d'une séance à l'autre, ni d'un appareil à l'autre. Avant de trader, tu recopies les chiffres affichés par ta prop firm.
 
-Le gros montant affiché est le risque du prochain trade : il suit toujours le **drawdown restant**, à ne pas dépasser. Hypothèse de base : gain moyen de **1,8 R** par trade gagné.
+1. Ouvre le bloc **Compte** en haut de la page.
+2. Choisis le **type de compte** (Signature ou Rapide EOD 50K) et la **phase** (Évaluation ou Financé).
+3. Renseigne :
+   - **Drawdown restant ($)** : ce que tu peux encore perdre avant de griller le compte.
+   - **Gain cumulé depuis l'ouverture ($)** : ton P&L total depuis l'ouverture du compte. Il peut être négatif.
+   - **Dont gain du jour ($)** et **Trades déjà faits aujourd'hui** : seulement si tu as déjà tradé aujourd'hui.
+   - En **évaluation Rapide** : **Jours déjà tradés** et **Meilleur jour** (hors aujourd'hui), pour la règle de consistance.
+   - En **financé** : la case **Coussin déjà atteint une fois**.
+4. Vérifie le récapitulatif et les éventuelles alertes ⚠, puis clique sur **Valider ces chiffres**.
 
-| Phase | Risque par trade |
-|-------|------------------|
-| Signature, évaluation | 20 % du drawdown au départ (100 $), puis 30 % du drawdown restant dès que tu es en gain (240 $ à 800 $). Réglé pour valider vite |
-| Rapide, évaluation | objectif du jour ÷ gain moyen, plafonné à 10 % du drawdown restant, minimum 200 $ |
-| Financé, Signature | 6 % du drawdown restant, minimum 50 $ |
-| Financé, Rapide | 5 % du drawdown restant, minimum 200 $ |
+Tant que les chiffres ne sont pas validés, le bandeau affiche **SAISIS TON COMPTE** et le GO reste bloqué.
 
-**Aucune limite de trades par jour par défaut.** Le réglage « Trades max par jour » reste disponible : 0 = illimité, ou un nombre pour poser un plafond.
+### Exemples
 
-En financé, le pourcentage est **le même avant et après** le coussin : plus de chute brutale du risque à la cible.
+- **Signature (drawdown statique de 500 $)**, après +300 $ : gain cumulé 300, drawdown restant 800 (500 + 300).
+- **Rapide (drawdown suiveur de 2 000 $)**, après plusieurs jours clôturés à +1 200 $ au total : gain cumulé 1 200, drawdown restant 2 000, car le drawdown a suivi tes clôtures.
 
-Simulations (1,8 R, 6 trades max par jour comme hypothèse de calcul ; en évaluation Signature la limite ne change pas les probabilités, trades indépendants, taux de réussite fixe, sans autres règles du prop firm) :
+### Changer de compte en cours de séance
 
-| | 45 % de gagnants | 50 % de gagnants |
-|---|---|---|
-| Signature éval : compte validé · jours moyens | 79 % · 4,6 j (v10 : 74 % · 3,7 j) | 92 % · 3,8 j (v10 : 89 % · 3,3 j) |
-| Rapide éval : compte validé | 85 % (v10 : 82 %) | 96 % (v10 : 95 %) |
-| Signature financé : compte perdu en 120 jours | 6 % (v10 : 16 %) | 1 % |
-| Rapide financé : compte perdu en 120 jours | 15 % (v10 : 17 %) | 4 % |
+Tu changes le type de compte ou la phase, tu ressaisis les chiffres du nouveau compte et tu valides. Toute modification d'un chiffre demande une nouvelle validation.
 
-Ces chiffres donnent un ordre de grandeur, pas une garantie : sous environ 40 % de gagnants, aucun réglage ne protège le compte.
+### Ce que l'outil recalcule
 
-## Utilisation
+À partir du drawdown restant et du gain cumulé, l'outil calcule :
 
-1. Ouvrir la page (voir la section Déploiement).
-2. Choisir le compte et la phase (Évaluation / Financé).
-3. Avant chaque trade : valider le setup (« Setup complet et valide ») puis prendre le risque affiché.
-4. Après le trade : appuyer sur **Gagné** ou **Perdu**.
-5. En fin de journée : **Clôturer la journée**.
+- le risque du prochain trade et le gain probable ;
+- le reste à gagner jusqu'à l'objectif (en évaluation) ;
+- la part au-dessus du drawdown initial, le coussin et l'excédent retirable (en financé) ;
+- ce qu'il manque avant le verrouillage du drawdown (sur un drawdown suiveur).
 
-Le thème est **sombre par défaut**. Les boutons « Thème » et « Plein écran » sont tout en bas de la page, au-dessus du numéro de version. Le choix du thème n'est pas mémorisé.
+### Contrôles de cohérence
 
-Deux champs discrets, **sans libellé**, sont placés sous « Perte max » et « Gain probable » : saisir le **risque réellement pris** (à gauche) et/ou le **gain réellement encaissé** (à droite) avant d'appuyer sur Perdu / Gagné. Laissés vides, l'outil utilise ses valeurs calculées. Ils se vident après chaque trade.
+Une alerte ⚠ s'affiche quand tes chiffres ne collent pas avec tes réglages. Par exemple :
 
-Le P&L du jour peut aussi être corrigé dans la carte « Progression » (« Corriger le P&L du jour »).
+- sur un drawdown statique, le drawdown restant n'est pas égal au drawdown initial plus le gain cumulé ;
+- sur un drawdown suiveur, le drawdown restant dépasse le drawdown initial plus le gain cumulé, ou il est incompatible avec le verrouillage ;
+- un gain du jour est saisi alors qu'aucun trade n'a été fait aujourd'hui.
 
-## Fichiers du dépôt
+---
 
-| Fichier | Rôle |
-|---------|------|
-| `index.html` | L'outil (ancien `Gestion_risque_plan_…_vN.html`, renommé) |
-| `apple-touch-icon.png` | Icône de l'écran d'accueil iPhone (180×180) |
-| `icon-192.png`, `icon-512.png` | Icônes Android / installation |
-| `manifest.webmanifest` | Nom et icônes de l'application installée |
+## Pendant la séance
 
-Tous ces fichiers doivent être **dans le même dossier**, à la racine du dépôt (ou du dossier publié).
+1. Saisis le **RR net du setup**.
+2. Quand le setup est complet, clique sur **✓ Setup complet et valide**.
+3. Après le trade, clique sur **Gagné** ou **Perdu**. Tu peux corriger le risque réel ou le gain réel dans les petits champs « réel ».
+4. En fin de journée, clique sur **Clôturer la journée**. Sur un drawdown suiveur, l'outil recalcule alors le drawdown. En financé, il affiche le montant à retirer.
 
-## Déploiement sur GitHub Pages
+Le bouton **Nouveau compte** remplit les champs pour un compte neuf : drawdown restant = drawdown initial, gain cumulé = 0.
 
-L'outil se déploie tel quel, sans étape de build.
+---
 
-1. Nommer le fichier **`index.html`** à la racine du dépôt (ou du dossier publié). Cela donne une URL propre, sans accents ni espaces.
-2. Dépôt GitHub → **Settings → Pages** → *Build and deployment* → source **Deploy from a branch**, branche `main`, dossier `/ (root)`.
-3. Chaque `git push` sur `main` redéploie la page (comptez une à deux minutes).
-4. La page est accessible à l'adresse `https://<utilisateur>.github.io/<dépôt>/`.
+## Données conservées dans le navigateur
 
-## Mettre à jour la version
+- **Conservés** : les réglages de chaque compte et de chaque phase (drawdown initial, objectifs, horaires, pertes d'affilée, etc.), ainsi qu'une pause en cours.
+- **Jamais conservés** : le drawdown restant, le gain cumulé, les trades de la séance et les statistiques. Recharger la page ou changer d'appareil repart d'une saisie vide.
 
-À chaque modification, avant de faire le commit :
+Il n'y a aucune synchronisation entre appareils.
 
-1. Dans le script, modifier la ligne :
+---
 
-   ```js
-   var VERSION='v15',BUILD='29/11/2026';
-   ```
+## Changelog
 
-2. Ajouter une ligne au journal des versions ci-dessous.
-3. Commit et push.
+### v19 (29/11/2026)
+- Le champ « Profit total du compte » s'appelle maintenant **« Gain cumulé depuis l'ouverture »**, et « Dont profit du jour » devient **« Dont gain du jour »**.
+- Ajout d'une **explication avec un exemple** sous les champs du bloc Compte. Elle s'adapte au compte choisi : un exemple pour le drawdown statique (Signature), un autre pour le drawdown suiveur (Rapide).
+- Vocabulaire harmonisé partout : récapitulatif, alertes, bandeau, règles et carte de progression.
 
-Pour savoir quelle version est chargée sur le téléphone, regarder le bas de la page. Si l'ancienne version s'affiche encore après un déploiement, recharger la page sans cache (ou fermer et rouvrir l'icône de l'écran d'accueil).
+### v18 (29/11/2026)
+- Saisie avec les **termes des prop firms** : **Drawdown restant** et **gain cumulé** remplacent les champs Solde de départ, Solde actuel et Seuil de liquidation.
+- Le réglage « Solde de départ » est supprimé.
+- Les alertes de cohérence sont reformulées en drawdown : contrôle statique (drawdown initial + gain cumulé), contrôle suiveur et contrôle du verrouillage.
+- « Plancher » est remplacé par « drawdown » dans tout l'outil, par exemple « Drawdown verrouillé » ou « Verrouillage du drawdown ».
+- « Nouveau compte » remplit maintenant drawdown restant = drawdown initial et gain cumulé = 0.
 
-## Plein écran sur téléphone
+### v17 (29/11/2026)
+- « Corriger le P&L du jour » est remplacé par un **bloc Compte à remplir avant la séance**. Il regroupe le type de compte, la phase, les chiffres de la prop firm, les jours tradés, le meilleur jour et le coussin atteint.
+- Il faut maintenant **valider les chiffres** avant de trader. Tant que ce n'est pas fait, le bandeau affiche « SAISIS TON COMPTE » et le GO reste bloqué.
+- Une modification d'un chiffre, ou un changement de compte ou de phase, demande une nouvelle validation.
+- **L'état du compte n'est plus sauvegardé** d'une séance à l'autre : seuls les réglages sont conservés. Tes réglages de la v16 sont repris automatiquement.
+- Ajout d'un **récapitulatif** (drawdown restant, reste à gagner, part au-dessus du drawdown initial, coussin, excédent, verrouillage) et d'**alertes de cohérence**.
+- Les trades déjà faits avant l'ouverture de l'outil sont comptés dans la limite de trades du jour. Ils apparaissent sous la forme « N avant ».
+- La clôture de journée recalcule le drawdown suiveur à partir de l'état saisi.
+- En financé, la ligne affiche maintenant « Retrait possible ce soir ». Le cumul « déjà retiré » est supprimé.
+- Les statistiques de réussite (20 derniers trades) ne portent plus que sur la séance en cours.
+- « Nouveau compte » est déplacé dans le bloc Compte.
 
-- **Android (Chrome)** : bouton « Plein écran » en haut de l'outil.
-- **iPhone (Safari)** : Apple n'autorise pas le plein écran pour une page web. L'icône de l'écran d'accueil est celle de `apple-touch-icon.png` ; si l'ancien carré gris reste affiché, supprimer l'icône et la recréer. Ouvrir la page, appuyer sur Partager → **« Sur l'écran d'accueil »**, puis lancer l'outil depuis l'icône créée : il s'affiche sans barre Safari.
-
-## Données et sauvegarde
-
-Les réglages et l'état (P&L, historique, comptes) sont enregistrés dans le **`localStorage` du navigateur**, uniquement sur l'appareil utilisé.
-
-- Rien n'est envoyé sur un serveur et rien n'est stocké dans le dépôt.
-- Les données sont liées à l'adresse de la page : changer de domaine ou de dépôt repart de zéro.
-- Vider les données du navigateur ou du site efface l'état de l'outil.
-- Une icône d'écran d'accueil sur iPhone peut avoir son propre stockage, séparé de Safari.
-
-## Journal des versions
-
-| Version | Date | Changements |
-|---------|------|-------------|
-| v15 | 29/11/2026 | Plus de limite de trades par jour sur tous les comptes ; le réglage reste disponible (0 = illimité) |
-| v14 | 29/11/2026 | Pause après pertes : message très visible qui demande de verrouiller le compte de trading sur la plateforme pendant la durée de la pause, avec le minuteur en gros |
-| v13 | 29/11/2026 | Plus de limite de trades par jour en Signature évaluation ; le réglage « Trades max par jour » accepte 0 (= illimité) |
-| v12 | 29/11/2026 | Signature évaluation plus rapide : risque de départ 100 $ (20 % du drawdown), puis 30 % du drawdown restant en gain |
-| v11 | 29/11/2026 | Pré-réglages optimisés par simulation (gain moyen 1,8 R, même risque avant et après le coussin, risque d'évaluation Signature réduit) ; nouveaux réglages « risque au départ » et « risque en gain » ; les anciens réglages enregistrés sont mis à jour une fois, sans toucher au P&L |
-| v10 | 28/11/2026 | Vocabulaire clarifié : drawdown ≠ coussin ; la progression affiche le drawdown (`800 $ / 1 500 $` en statique) ; réglages renommés |
-| v9 | 28/11/2026 | Icône d'écran d'accueil (icône fournie par Malik, jauge avec un R) et manifest pour l'installation |
-| v8 | 28/11/2026 | Retour des champs « risque réel » et « gain réel », au minimum de texte : deux champs sans libellé sous « Perte max » et « Gain probable » |
-| v7 | 28/11/2026 | Écran épuré : retrait des lignes d'infos secondaires sous le montant du prochain trade, des champs « risque réel » et « gain réel », et du titre en haut ; thème et plein écran déplacés en bas |
-| v6 | 28/11/2026 | Numéro de version affiché dans l'outil ; bouton plein écran ; thème sombre par défaut ; README |
-| v5 | — | Version précédente |
+### v16 (29/11/2026)
+- Le nombre de trades maximum par jour passe à **illimité par défaut** (0 = illimité). Les anciens réglages à 6 trades sont migrés automatiquement.
+- Le numéro de version et la date s'affichent en bas de l'outil.
