@@ -4,13 +4,13 @@
 
 Outil de gestion du risque pour les comptes de prop firm, en phase d'**évaluation** comme en phase **financée**. Il calcule le risque à prendre sur chaque trade, surveille le drawdown et applique tes règles de discipline : fenêtre de l'Open US, pertes d'affilée, nombre de trades et objectif du jour.
 
-Version actuelle : **v22** (29/11/2026)
+Version actuelle : **v28** (29/11/2026)
 
 ---
 
 ## Installation
 
-L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v22.html`.
+L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v28.html`.
 
 - **Ordinateur** : ouvre le fichier dans ton navigateur.
 - **iPhone** : ouvre le fichier dans Safari, puis Partager → « Sur l'écran d'accueil ». L'icône créée lance l'outil en plein écran, sans la barre de Safari.
@@ -79,7 +79,7 @@ Le réglage **Risque minimal par trade ($)** est le plus petit risque que l'outi
 
 - Le risque proposé ne descend jamais sous ce montant, même près de l'objectif d'évaluation ou de l'objectif du jour. Si tu dépasses un peu l'objectif, ce n'est pas grave : la limite de gain du jour réglée sur la plateforme coupe le trade.
 - Il ne dépasse jamais le drawdown restant. Si le drawdown restant est inférieur au risque minimal, le bandeau affiche **DRAWDOWN SOUS LE RISQUE MINIMAL**.
-- Les valeurs par défaut sont 50 $ (Signature) et 200 $ (Rapide). Ajuste-les à ton stop réel.
+- Les valeurs par défaut sont 50 $ (Signature) et 100 $ (Rapide). Ajuste-les à ton stop réel.
 
 ---
 
@@ -93,6 +93,36 @@ Il n'y a aucune synchronisation entre appareils.
 ---
 
 ## Changelog
+
+### v28 (29/11/2026)
+- Financé Rapide : le **coussin à construire passe de 4 000 $ à 1 000 $**. Les payouts commencent au-delà de 3 000 $ de drawdown restant, contre 6 000 $ avant. Les réglages déjà enregistrés à 4 000 $ sont mis à jour automatiquement.
+- Pourquoi : en simulation (60 jours, 50 % de trades gagnants, gain moyen 1,8 R), le risque de perdre le compte est le même à partir de 1 000 $ de coussin (environ 0,5 %). Avec 1 000 $, le premier payout arrive vers le jour 13 au lieu du jour 21, et seulement 1 000 $ restent exposés sur le compte au-delà du drawdown initial, au lieu de 4 000 $.
+
+### v27 (29/11/2026)
+- Le **retrait possible** affiche maintenant le **brut et le net** pour toi, après le partage avec la prop firm : « Retrait possible ce soir : 600 $ brut → 480 $ net pour toi (80 %) ». Le récapitulatif du bloc Compte et le bouton « Clôturer la journée » affichent aussi le net.
+- Nouveau réglage en financé : **Part du trader au payout (%)**. Par défaut, **80 %** sur Signature et **90 %** sur Rapide.
+- Le drawdown restant diminue toujours du montant brut retiré, comme sur la plateforme.
+
+### v26 (29/11/2026)
+- Le **gain probable** suit désormais le **RR net du setup** : gain probable = risque × RR. Il n'est plus plafonné au gain réel moyen (1,8 R). Le bouton « Gagné » enregistre ce montant, sauf si tu saisis le gain réel dans le champ « réel ».
+- Le calcul du risque continue d'utiliser le gain réel moyen (1,8 R) pour estimer ce qu'il faut pour atteindre l'objectif. C'est plus prudent.
+
+### v25 (29/11/2026)
+- Rapide EOD 50K, en évaluation comme en financé : le **risque minimal par trade passe de 200 $ à 100 $**, soit un stop de 50 points maximum avec 1 micro MNQ. Les réglages déjà enregistrés à 200 $ sont mis à jour automatiquement.
+- Pourquoi : sur un drawdown suiveur, un plancher de 200 $ empêche de réduire la taille après des pertes. En financé, simulation sur 60 jours avec 50 % de trades gagnants : environ 5 % de comptes perdus avec 200 $, contre environ 0,5 % avec 100 $, pour des retraits quasi identiques.
+
+### v24 (29/11/2026)
+- Financé Rapide : risque de **10 %** du drawdown restant pendant la construction du coussin comme en croisière, au lieu de 5 %. Les réglages déjà enregistrés à 5 % sont mis à jour automatiquement.
+- Réglage calé sur un **demi-Kelly** : environ 11 % pour 50 % de trades gagnants et un gain moyen de 1,8 R. C'est le compromis classique entre croissance et protection : environ 75 % de la croissance maximale, avec une volatilité bien plus faible.
+- Simulations sur 60 jours : retraits environ multipliés par deux par rapport à 5 %, avec un risque de perte du compte quasi inchangé.
+
+### v23 (29/11/2026)
+- Financé Signature, nouvelles valeurs par défaut :
+  - coussin à construire : **1 500 $** au lieu de 2 000 $ (payouts au-delà de 2 000 $ de drawdown restant) ;
+  - risque pendant la construction du coussin : **10 %** du drawdown restant au lieu de 6 % ;
+  - risque en croisière : **10 %** au lieu de 6 %.
+- Les réglages déjà enregistrés aux anciennes valeurs sont mis à jour automatiquement.
+- Choix appuyé sur des simulations (gain moyen 1,8 R). Le coussin se construit environ 30 % plus vite, avec le même risque de perdre le compte. En croisière, les retraits augmentent d'environ 60 % et le risque reste négligeable (0,1 % ou moins sur 60 jours).
 
 ### v22 (29/11/2026)
 - L'outil s'appelle maintenant **Tiens le Cap** : titre de la page, nom sous l'icône de l'écran d'accueil, pied de page et nom du fichier (`Tiens_le_Cap_v22.html`).
