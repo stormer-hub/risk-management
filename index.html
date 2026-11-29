@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Plan">
 <meta name="theme-color" content="#0e151b">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Plan évaluation et financé</title>
 <style>
 :root{
@@ -159,23 +162,25 @@ button.theme{min-height:44px;min-width:64px}
     <div class="tabs"><button class="tab on" id="t1" type="button">Évaluation</button><button class="tab" id="t2" type="button">Financé</button></div>
     <details style="margin-top:12px"><summary>Réglages du compte</summary>
       <div class="acct" style="margin-top:8px">
-        <label>Buffer / drawdown ($)<input id="dd" type="number" inputmode="decimal" step="50"></label>
+        <label>Drawdown initial ($)<input id="dd" type="number" inputmode="decimal" step="50"></label>
         <label>Risque minimal : 1 micro ($)<input id="rm" type="number" inputmode="decimal" step="5"></label>
         <label class="ev">Objectif de profit ($)<input id="tt" type="number" inputmode="decimal" step="50"></label>
         <label class="ev">Consistance max (%, 0 = aucune)<input id="cs" type="number" inputmode="decimal" step="5"></label>
         <label class="ev">Jours minimum<input id="md" type="number" inputmode="numeric" step="1"></label>
         <label class="ev">Gain visé par jour (% objectif)<input id="gp" type="number" inputmode="decimal" step="1"></label>
-        <label class="fu">Matelas au-delà du buffer ($)<input id="mm" type="number" inputmode="decimal" step="100"></label>
-        <label class="fu">Risque en croisière (% du coussin)<input id="fg" type="number" inputmode="decimal" step="0.5"></label>
-        <label class="fu">Risque en montée du matelas (%)<input id="gb" type="number" inputmode="decimal" step="0.5"></label>
+        <label class="fu">Coussin à construire au-delà du drawdown ($)<input id="mm" type="number" inputmode="decimal" step="100"></label>
+        <label class="fu">Risque en croisière (% du drawdown restant)<input id="fg" type="number" inputmode="decimal" step="0.5"></label>
+        <label class="fu">Risque tant que le coussin se construit (%)<input id="gb" type="number" inputmode="decimal" step="0.5"></label>
         <label>Verrouillage du plancher (+$)<input id="lk" type="number" inputmode="decimal" step="50"></label>
-        <label>Trades max par jour<input id="mt" type="number" inputmode="numeric" step="1"></label>
+        <label>Trades max par jour (0 = illimité)<input id="mt" type="number" inputmode="numeric" step="1"></label>
         <label>Interdit de trader dès (Paris)<input id="bs" type="time"></label>
         <label>Reprise autorisée à (Paris)<input id="be" type="time"></label>
         <label>Pertes d’affilée max<input id="ml" type="number" inputmode="numeric" step="1"></label>
         <label>Pause après ces pertes (min)<input id="pm" type="number" inputmode="numeric" step="5"></label>
-        <label>Gain réel moyen (en R)<input id="rs" type="number" inputmode="decimal" step="0.1"></label>
-        <label class="ev">Risque max (% du coussin)<input id="rx" type="number" inputmode="decimal" step="1"></label>
+        <label>Gain réel moyen par trade gagné (en R)<input id="rs" type="number" inputmode="decimal" step="0.1"></label>
+        <label class="nc">Risque au départ (% du drawdown)<input id="r0" type="number" inputmode="decimal" step="1"></label>
+        <label class="nc">Risque une fois en gain (% du drawdown restant)<input id="r1" type="number" inputmode="decimal" step="1"></label>
+        <label class="co">Risque max (% du drawdown restant)<input id="rx" type="number" inputmode="decimal" step="1"></label>
         <label class="ck"><input id="tr" type="checkbox"> Drawdown suiveur EOD (le plancher suit ta clôture)</label>
       </div>
     </details>
@@ -189,10 +194,11 @@ button.theme{min-height:44px;min-width:64px}
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)};
-  var IDS=['bs','be','pm','dd','tt','lk','cs','md','gp','mm','fg','gb','rm','mt','ml','rs','rx','rr','gday'];
+  var PV=5;
+  var IDS=['bs','be','pm','dd','tt','lk','cs','md','gp','mm','fg','gb','rm','mt','ml','rs','rx','rr','r0','r1','gday'];
   var PRE={
-    sig:{n:'Signature',dd:500,tt:1000,tr:0,lk:0,cs:0,md:1,gp:0,mm:2000,fg:7.5,gb:15,rm:50},
-    rap:{n:'Rapide EOD 50K',dd:2000,tt:3000,tr:1,lk:100,cs:30,md:4,gp:25,mm:4000,fg:5,gb:10,rm:200}
+    sig:{n:'Signature',dd:500,tt:1000,tr:0,lk:0,cs:0,md:1,gp:0,mm:2000,fg:6,gb:6,rm:50},
+    rap:{n:'Rapide EOD 50K',dd:2000,tt:3000,tr:1,lk:100,cs:30,md:4,gp:25,mm:4000,fg:5,gb:5,rm:200}
   };
   var pauseUntil=0,acct='sig',phase='eval',slots={},S=fresh(),curR=0,curGain=0,curTP=0;
   function fresh(){return {P:0,Pk:0,d:0,hist:[],days:[],fTot:0,built:false,log:[],armed:false,nv:0,nc:0,at:''}}
@@ -202,17 +208,17 @@ button.theme{min-height:44px;min-width:64px}
   function key(){return acct+'_'+phase}
   function readInp(){var o={tr:$('tr').checked?1:0};IDS.forEach(function(i){o[i]=$(i).value});return o}
   function writeInp(o){IDS.forEach(function(i){$(i).value=(o[i]===undefined?'':o[i])});$('tr').checked=!!o.tr}
-  function preset(a,ph){var p=PRE[a],o={tr:p.tr,bs:'15:20',be:'15:45',pm:15,mt:6,ml:2,rs:1.2,rx:15,rr:2.5};
+  function preset(a,ph){var p=PRE[a],o={tr:p.tr,bs:'15:20',be:'15:45',pm:15,mt:0,ml:2,rs:1.8,rx:10,rr:2.5,r0:20,r1:30};
     ['dd','tt','lk','cs','md','gp','mm','fg','gb','rm'].forEach(function(i){o[i]=p[i]});
     if(ph==='fund'){o.cs=0;o.md=1;o.gp=0}return o}
-  function persist(){slots[key()]={inp:readInp(),S:S};try{localStorage.setItem('planv3',JSON.stringify({acct:acct,phase:phase,slots:slots,pu:pauseUntil}))}catch(e){}}
+  function persist(){slots[key()]={inp:readInp(),S:S};try{localStorage.setItem('planv3',JSON.stringify({pv:PV,acct:acct,phase:phase,slots:slots,pu:pauseUntil}))}catch(e){}}
   function loadSlot(){var s=slots[key()];if(s){writeInp(s.inp);S=s.S}else{writeInp(preset(acct,phase));S=fresh()}S.armed=false;S.nv=S.nv||0;S.nc=S.nc||0;S.at=S.at||'';$('acct').value=acct;$('pd').value=0}
   function lossRun(){var c=0;for(var i=S.hist.length-1;i>=0;i--){if(S.hist[i]<0)c++;else break}return c}
   function floorOf(c,Pk){return c.tr?Math.min(Pk-c.D,c.L):-c.D}
   function hm(id,def){var m=/^(\d{1,2}):(\d{2})/.exec($(id).value||'');return m?(+m[1]*60+ +m[2]):def}
   function hhmm(n){var h=Math.floor(n/60),m=Math.round(n%60);return ('0'+h).slice(-2)+':'+('0'+m).slice(-2)}
   function nowParis(){var p=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),o={};p.forEach(function(x){o[x.type]=+x.value});return (o.hour%24)*60+o.minute+o.second/60}
-  function cfg(){return {pm:Math.round(val('pm',15,1)),bs:hm('bs',920),be:hm('be',945),D:val('dd',500,1),T:val('tt',1000,1),tr:$('tr').checked,L:val('lk',0,0),cs:val('cs',0,0),md:Math.round(val('md',1,1)),gp:val('gp',25,1),M:val('mm',0,0),g:val('fg',5,0.5)/100,gb:val('gb',PRE[acct].gb,0.5)/100,rm:val('rm',50,1),mt:Math.round(val('mt',6,1)),ml:Math.round(val('ml',2,1)),rs:val('rs',1.2,0.1),rx:Math.min(50,val('rx',15,5))/100,rr:val('rr',2.5,0.01)}}
+  function cfg(){return {pm:Math.round(val('pm',15,1)),bs:hm('bs',920),be:hm('be',945),D:val('dd',500,1),T:val('tt',1000,1),tr:$('tr').checked,L:val('lk',0,0),cs:val('cs',0,0),md:Math.round(val('md',1,1)),gp:val('gp',25,1),M:val('mm',0,0),g:val('fg',5,0.5)/100,gb:val('gb',PRE[acct].gb,0.5)/100,rm:val('rm',50,1),mt:(function(){var v=val('mt',6,0);return v<1?Infinity:Math.round(v)})(),ml:Math.round(val('ml',2,1)),rs:val('rs',1.8,0.1),rx:Math.min(50,val('rx',10,5))/100,r0:Math.min(50,val('r0',20,1))/100,r1:Math.min(50,val('r1',30,1))/100,rr:val('rr',2.5,0.01)}}
   function render(){
     var c=cfg(),isEval=phase==='eval',F=floorOf(c,S.Pk);
     var C=S.P+S.d-F,total=S.P+S.d,losses=lossRun();
@@ -226,8 +232,8 @@ button.theme{min-height:44px;min-width:64px}
       R=Math.max(c.rm,Math.min(Math.max(need,0)/c.rs,c.rx*C));
       R=Math.min(R,Math.max(1,(capD-S.d)/c.rs));
     }else if(isEval){
-      var R0=0.25*c.D;
-      R=total>0?Math.max(R0,0.35*C):Math.min(R0,Math.max(c.rm,0.25*C));
+      var R0=c.r0*c.D;
+      R=total>0?Math.max(R0,c.r1*C):Math.min(R0,Math.max(c.rm,c.r0*C));
       R=Math.round(R/5)*5;
       var rest=c.T-total;
       if(rest/c.rs<R){R=rest/c.rs;last=true}
@@ -249,11 +255,13 @@ button.theme{min-height:44px;min-width:64px}
     $('t1').className='tab'+(isEval?' on':'');$('t2').className='tab'+(isEval?'':' on');
     document.querySelectorAll('.ev').forEach(function(e){e.style.display=isEval?'':'none'});
     document.querySelectorAll('.fu').forEach(function(e){e.style.display=isEval?'none':''});
+    document.querySelectorAll('.nc').forEach(function(e){e.style.display=(isEval&&c.cs<=0)?'':'none'});
+    document.querySelectorAll('.co').forEach(function(e){e.style.display=(isEval&&c.cs>0)?'':'none'});
     var armed=!!S.armed&&!over;
     var pRem=pauseUntil-Date.now(),inPause=pRem>0&&!over,nowM=nowParis(),inWin=c.bs<c.be&&nowM>=c.bs&&nowM<c.be,minsLeft=Math.max(1,Math.ceil(c.be-nowM));
     var show=!over;
     $('rreal').style.visibility=$('greal').style.visibility=show?'':'hidden';$('R').textContent=show?fmt(R):'— $';$('loss').textContent=show?'−'+fmt(R):'—';$('gain').textContent=show?fmtS(curGain):'—';
-    $('tn').textContent='(trade '+(S.hist.length+1)+' sur '+c.mt+')';
+    $('tn').textContent='(trade '+(S.hist.length+1)+(isFinite(c.mt)?' sur '+c.mt:'')+')';
     $('grow').style.display=(isEval&&c.cs>0)?'':'none';
     $('bw').textContent='Gagné '+fmtS(curGain);$('bl').textContent='Perdu −'+fmt(R);
     var h=$('hist');h.innerHTML='';
@@ -262,21 +270,21 @@ button.theme{min-height:44px;min-width:64px}
     var lockLeft=Math.max(0,c.L+c.D-S.Pk),pg1,pg2='',pg3='';
     var P2=S.P+S.d,Pk2=Math.max(S.Pk,P2),C2=P2-floorOf(c,Pk2),tgt=c.D+c.M,wd=0;
     if(isEval){
-      $('pgT').textContent='Progression';
+      $('pgT').textContent='Drawdown';
       $('pct').textContent=Math.max(0,Math.round(total/c.T*100))+' %';
-      $('pnlbig').textContent=fmtS(total)+' / '+fmt(c.T);
+      $('pnlbig').textContent=c.tr?fmt(C):fmt(C)+' / '+fmt(c.D+c.T);
       $('prog').style.width=Math.max(0,Math.min(100,total/c.T*100))+'%';
-      pg1='Coussin '+fmt(C)+' · Reste '+fmt(Math.max(0,c.T-total));
-      if(c.tr)pg2=S.Pk>=c.L+c.D?'Plancher verrouillé':'Plancher suiveur : le coussin revient à '+fmt(c.D)+' à la clôture · verrouillage dans '+fmt(lockLeft);
+      pg1=(c.tr?'Objectif '+fmtS(total)+' sur '+fmt(c.T)+' · ':'')+'Reste à gagner : '+fmt(Math.max(0,c.T-total));
+      if(c.tr)pg2=S.Pk>=c.L+c.D?'Plancher verrouillé':'Drawdown suiveur : revient à '+fmt(c.D)+' à la clôture · verrouillage dans '+fmt(lockLeft);
       if(c.cs>0||c.md>1)pg3='Jours '+daysDone+' sur '+c.md+' min'+(c.cs>0?' · meilleur jour '+fmt(best)+' ('+Math.round(best/Math.max(total,c.T)*100)+' % de l’objectif, max '+c.cs+' %)':'');
       $('fclose').textContent='Clôturer la journée';
     }else{
       wd=Math.max(0,C2-tgt);
-      $('pgT').textContent='Coussin / cible';
+      $('pgT').textContent='Drawdown';
       $('pct').textContent='';
       $('pnlbig').textContent=fmt(C)+' / '+fmt(tgt);
       $('prog').style.width=Math.max(0,Math.min(100,C/tgt*100))+'%';
-      pg1=C>=tgt?'Cible atteinte : l’excédent se retire':(C>=c.D?'Matelas en construction : '+fmt(tgt-C)+' avant les retraits':'Sous le buffer : '+fmt(c.D-C)+' à reconstruire');
+      pg1=C>=tgt?'Coussin atteint : l’excédent se retire':(C>=c.D?'Coussin '+fmt(C-c.D)+' sur '+fmt(c.M)+' · retraits au-delà':'Sous le drawdown initial : '+fmt(c.D-C)+' à reconstruire');
       pg2='Retrait ce soir : '+fmt(wd)+' · déjà retiré : '+fmt(S.fTot);
       if(c.tr)pg3=S.Pk>=c.L+c.D?'Plancher verrouillé':'Verrouillage dans '+fmt(lockLeft)+' de profit EOD : pas de retrait avant';
       $('fclose').textContent='Clôturer la journée'+(wd>0?' et retirer '+fmt(wd):'');
@@ -286,7 +294,7 @@ button.theme{min-height:44px;min-width:64px}
     var v=c.rr<1.25?'RR trop bas : passe':(c.rr<1.5?'RR limite : meilleur setup seulement':'RR net suffisant');
     var cls,t,s;
     if(C<=0){cls='no';t=isEval?'COMPTE PERDU':'COMPTE LIQUIDÉ';s='Repars sur un nouveau compte, même plan'}
-    else if(inPause){var ps=Math.ceil(pRem/1000);cls='no';t='PAUSE : LÈVE-TOI';s=c.ml+' pertes d’affilée · verrouille l’écran, éloigne-toi (marche, café, respiration) · reprise dans '+Math.floor(ps/60)+':'+('0'+(ps%60)).slice(-2)}
+    else if(inPause){var ps=Math.ceil(pRem/1000);cls='no';t='PAUSE '+Math.floor(ps/60)+':'+('0'+(ps%60)).slice(-2)+'<br>VERROUILLE TON COMPTE';s=c.ml+' pertes d’affilée. Sur ta plateforme de trading, clique sur le verrouillage du compte pour '+c.pm+' min, sans réfléchir. Puis éloigne-toi de l’écran.'}
     else if(inWin){cls='no';t='HORS FENÊTRE : NE TRADE PAS';s='Open US · clôture ou protège ta position · reprise à '+hhmm(c.be)+' (dans '+minsLeft+' min)'}
     else if(passed){cls='go';t='OBJECTIF ATTEINT';s=(c.cs>0||c.md>1)?'Clôture la journée pour valider':'Tu t’arrêtes'}
     else if(alert20){cls='no';t='STATS DÉGRADÉES';s=w20+' gagnants sur les 20 derniers trades (moins de 55 %) : pause et analyse avant de continuer'}
@@ -295,13 +303,13 @@ button.theme{min-height:44px;min-width:64px}
     else if(isEval&&c.cs>0&&S.d>=G-3*c.rs){cls='go';t='OBJECTIF DU JOUR ATTEINT';s='Clôture la journée'}
     else if(S.hist.length>=c.mt){cls='mid';t='STOP DU JOUR';s=c.mt+' trades faits : clôture la journée'}
     else if(!isEval&&C<0.6*c.D){cls='no';t='ZONE CRITIQUE';s='Plus que '+nl+' pertes avant liquidation : taille minimale · '+v}
-    else if(!isEval&&C<c.D){cls='mid';t='SOUS LE BUFFER';s='Reconstruis le coussin, taille réduite · '+v}
+    else if(!isEval&&C<c.D){cls='mid';t='SOUS LE DRAWDOWN INITIAL';s='Remonte au-dessus de '+fmt(c.D)+', taille réduite · '+v}
     else if(c.rr<1.25){cls='no';t='PASSE';s=v}
     else if(c.rr<1.5){cls='mid';t='TOLÉRANCE';s=v}
     else if(!armed){cls='mid';t='EN ATTENTE DU SETUP';s='Risque prêt : '+fmt(R)+' · patiente, valide seulement quand le setup est complet'}
     else{cls='go';t='GO';s='Setup validé : stop et cible AVANT l’entrée, risque '+fmt(R)}
     var b=$('banner');b.className=cls;b.innerHTML=t+'<small>'+s+'</small>';
-    var L=['<li>'+c.ml+' pertes d’affilée : pause de '+c.pm+' min loin de l’écran.</li>','<li>'+c.mt+' trades maximum par jour.</li>','<li>Aucun trade de '+hhmm(c.bs)+' à '+hhmm(c.be)+' (Open US).</li>','<li>Stop et cible posés avant l’entrée.</li>','<li>Jamais de taille plus grande après une perte.</li>'];
+    var L=['<li>'+c.ml+' pertes d’affilée : verrouille le compte de trading sur la plateforme pendant '+c.pm+' min, puis éloigne-toi de l’écran.</li>',(isFinite(c.mt)?'<li>'+c.mt+' trades maximum par jour.</li>':'<li>Pas de limite de trades par jour.</li>'),'<li>Aucun trade de '+hhmm(c.bs)+' à '+hhmm(c.be)+' (Open US).</li>','<li>Stop et cible posés avant l’entrée.</li>','<li>Jamais de taille plus grande après une perte.</li>'];
     if(isEval&&c.cs>0)L.push('<li>Objectif du jour atteint : tu t’arrêtes (meilleur jour ≤ '+c.cs+' % du profit).</li>');
     if(isEval)L.push('<li>Objectif atteint : tu t’arrêtes.</li>');else L.push('<li>Fin de journée : clôture et retire l’excédent.</li>');
     $('rules').innerHTML=L.join('');
@@ -338,9 +346,17 @@ button.theme{min-height:44px;min-width:64px}
   });
   try{var st=JSON.parse(localStorage.getItem('planv3')||'null');
     if(!st){st=JSON.parse(localStorage.getItem('planv2')||'null');if(st&&st.slots){Object.keys(st.slots).forEach(function(k){var i=st.slots[k].inp||{};i.rs=1.2;i.rx=15;i.rr=2.5})}}
-    if(st){acct=st.acct||'sig';phase=st.phase||'eval';slots=st.slots||{};pauseUntil=+st.pu||0}}catch(e){}
+    if(st){acct=st.acct||'sig';phase=st.phase||'eval';slots=st.slots||{};pauseUntil=+st.pu||0;
+      var pv0=+st.pv||0;
+      if(pv0<PV){Object.keys(slots).forEach(function(k){var i=(slots[k]||{}).inp;if(!i)return;
+        if(pv0<2){i.rs='1.8';
+          if(k==='sig_fund'){i.fg='6';i.gb='6'}
+          if(k==='rap_fund'){i.fg='5';i.gb='5'}
+          if(k==='rap_eval'){i.rx='10'}}
+        if(pv0<3&&k==='sig_eval'){i.r0='20';i.r1='30'}
+        if(pv0<5&&(i.mt===undefined||i.mt===''||String(i.mt)==='6')){i.mt='0'}})}}}catch(e){}
   loadSlot();render();
-  var VERSION='v8',BUILD='28/11/2026';
+  var VERSION='v15',BUILD='29/11/2026';
   $('ver').textContent='Version '+VERSION+' · '+BUILD;
   document.title='Plan évaluation et financé · '+VERSION;
   var de=document.documentElement,fsBtn=$('fs'),fsNote=$('fsnote');
