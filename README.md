@@ -2,13 +2,13 @@
 
 Outil de gestion du risque pour les comptes de prop firm, en phase d'**évaluation** comme en phase **financée**. Il calcule le risque à prendre sur chaque trade, surveille le drawdown et applique tes règles de discipline : fenêtre de l'Open US, pertes d'affilée, nombre de trades et objectif du jour.
 
-Version actuelle : **v19** (29/11/2026)
+Version actuelle : **v21** (29/11/2026)
 
 ---
 
 ## Installation
 
-L'outil tient dans un seul fichier HTML : `Gestion_risque_plan_évaluation_et_financé_v19.html`.
+L'outil tient dans un seul fichier HTML : `Gestion_risque_plan_évaluation_et_financé_v21.html`.
 
 - **Ordinateur** : ouvre le fichier dans ton navigateur.
 - **iPhone** : ouvre le fichier dans Safari, puis Partager → « Sur l'écran d'accueil ». L'icône créée lance l'outil en plein écran, sans la barre de Safari.
@@ -71,6 +71,16 @@ Le bouton **Nouveau compte** remplit les champs pour un compte neuf : drawdown r
 
 ---
 
+## Risque minimal par trade
+
+Le réglage **Risque minimal par trade ($)** est le plus petit risque que l'outil te proposera. Il correspond à **1 micro × ton stop habituel**. Sur le MNQ, 1 point vaut 2 $ (4 ticks de 0,50 $). Avec un stop de 25 points, le risque minimal est donc de 50 $.
+
+- Le risque proposé ne descend jamais sous ce montant, même près de l'objectif d'évaluation ou de l'objectif du jour. Si tu dépasses un peu l'objectif, ce n'est pas grave : la limite de gain du jour réglée sur la plateforme coupe le trade.
+- Il ne dépasse jamais le drawdown restant. Si le drawdown restant est inférieur au risque minimal, le bandeau affiche **DRAWDOWN SOUS LE RISQUE MINIMAL**.
+- Les valeurs par défaut sont 50 $ (Signature) et 200 $ (Rapide). Ajuste-les à ton stop réel.
+
+---
+
 ## Données conservées dans le navigateur
 
 - **Conservés** : les réglages de chaque compte et de chaque phase (drawdown initial, objectifs, horaires, pertes d'affilée, etc.), ainsi qu'une pause en cours.
@@ -81,6 +91,15 @@ Il n'y a aucune synchronisation entre appareils.
 ---
 
 ## Changelog
+
+### v21 (29/11/2026)
+- Rapide EOD 50K : l'objectif du jour par défaut passe à **30 % de l'objectif, soit 900 $**, ce qui correspond à la consistance maximale. Rien à régler : 900 $ les trois premiers jours, puis le reste (300 $) le dernier jour, calculé automatiquement.
+- Les réglages déjà enregistrés à 25 % sont passés automatiquement à 30 %.
+
+### v20 (29/11/2026)
+- Le **risque minimal s'applique désormais partout**. L'outil ne propose plus de trades de 5 ou 10 $, ni près de l'objectif d'évaluation, ni près de l'objectif du jour, ni après une perte inférieure au minimum.
+- Nouveau bandeau **DRAWDOWN SOUS LE RISQUE MINIMAL** quand le drawdown restant ne permet plus un trade à 1 micro avec le stop habituel.
+- Libellé clarifié : « Risque minimal par trade ($) = 1 micro × ton stop habituel ».
 
 ### v19 (29/11/2026)
 - Le champ « Profit total du compte » s'appelle maintenant **« Gain cumulé depuis l'ouverture »**, et « Dont profit du jour » devient **« Dont gain du jour »**.

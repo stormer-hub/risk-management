@@ -180,7 +180,7 @@ button.theme{min-height:44px;min-width:64px}
     <details><summary>Réglages du compte</summary>
       <div class="acct" style="margin-top:8px">
         <label>Drawdown initial ($)<input id="dd" type="number" inputmode="decimal" step="50"></label>
-        <label>Risque minimal : 1 micro ($)<input id="rm" type="number" inputmode="decimal" step="5"></label>
+        <label>Risque minimal par trade ($) = 1 micro × ton stop habituel<input id="rm" type="number" inputmode="decimal" step="5"></label>
         <label class="ev">Objectif de profit ($)<input id="tt" type="number" inputmode="decimal" step="50"></label>
         <label class="ev">Consistance max (%, 0 = aucune)<input id="cs" type="number" inputmode="decimal" step="5"></label>
         <label class="ev">Jours minimum<input id="md" type="number" inputmode="numeric" step="1"></label>
@@ -215,7 +215,7 @@ button.theme{min-height:44px;min-width:64px}
   var STF=['sdd','spro','sd0','st0','sdays','sbest','sbuilt'];
   var PRE={
     sig:{n:'Signature',dd:500,tt:1000,tr:0,lk:0,cs:0,md:1,gp:0,mm:2000,fg:6,gb:6,rm:50},
-    rap:{n:'Rapide EOD 50K',dd:2000,tt:3000,tr:1,lk:100,cs:30,md:4,gp:25,mm:4000,fg:5,gb:5,rm:200}
+    rap:{n:'Rapide EOD 50K',dd:2000,tt:3000,tr:1,lk:100,cs:30,md:4,gp:30,mm:4000,fg:5,gb:5,rm:200}
   };
   var pauseUntil=0,acct='sig',phase='eval',cfgs={},mem={},S=blank(),curR=0,curGain=0,prevOk=null;
   // État du compte : en mémoire seulement (perdu au rechargement), saisi avant chaque séance.
@@ -285,16 +285,16 @@ button.theme{min-height:44px;min-width:64px}
       if(!isNaN(gv)&&gv>0){G=gv;capD=Math.max(capD,G)}
       var need=total>=c.T?G-S.d:Math.min(G-S.d,c.T-total);
       R=Math.max(c.rm,Math.min(Math.max(need,0)/c.rs,c.rx*C));
-      R=Math.min(R,Math.max(1,(capD-S.d)/c.rs));
+      R=Math.max(c.rm,Math.min(R,(capD-S.d)/c.rs));
     }else if(isEval){
       var R0=c.r0*c.D;
       R=total>0?Math.max(R0,c.r1*C):Math.min(R0,Math.max(c.rm,c.r0*C));
       R=Math.round(R/5)*5;
       var rest=c.T-total;
-      if(rest/c.rs<R)R=rest/c.rs;
+      if(rest/c.rs<R)R=Math.max(c.rm,rest/c.rs);
     }else{R=Math.max(c.rm,((S.built||C>=c.D+c.M)?c.g:c.gb)*C)}
     if(isEval&&total>=c.T&&!daysOk)R=c.rm;
-    var lh=S.hist.length?S.hist[S.hist.length-1]:0;if(lh<0)R=Math.min(R,-lh);
+    var lh=S.hist.length?S.hist[S.hist.length-1]:0;if(lh<0)R=Math.max(c.rm,Math.min(R,-lh));
     R=Math.max(1,Math.round(R/5)*5);R=Math.min(R,Math.max(1,Math.floor(C)));
     var rv=num('rreal');
     if(!isNaN(rv)&&rv>0)R=Math.min(rv,Math.max(1,Math.floor(C)));
@@ -377,6 +377,7 @@ button.theme{min-height:44px;min-width:64px}
     else if(inPause){var ps=Math.ceil(pRem/1000);cls='no';t='PAUSE '+Math.floor(ps/60)+':'+('0'+(ps%60)).slice(-2)+'<br>VERROUILLE TON COMPTE';s=c.ml+' pertes d’affilée. Sur ta plateforme de trading, clique sur le verrouillage du compte pour '+c.pm+' min, sans réfléchir. Puis éloigne-toi de l’écran.'}
     else if(!S.ok){cls='no';t='SAISIS TON COMPTE';s='Recopie le drawdown restant et le gain cumulé affichés par ta prop firm, puis valide'}
     else if(inWin){cls='no';t='HORS FENÊTRE : NE TRADE PAS';s='Open US · clôture ou protège ta position · reprise à '+hhmm(c.be)+' (dans '+minsLeft+' min)'}
+    else if(C<c.rm){cls='no';t='DRAWDOWN SOUS LE RISQUE MINIMAL';s='Il reste '+fmt(C)+' de drawdown, moins que le risque minimal ('+fmt(c.rm)+') : un trade à 1 micro avec ton stop habituel ferait perdre le compte'}
     else if(passed){cls='go';t='OBJECTIF ATTEINT';s=(c.cs>0||c.md>1)?'Clôture la journée pour valider':'Tu t’arrêtes'}
     else if(alert20){cls='no';t='STATS DÉGRADÉES';s=w20+' gagnants sur les 20 derniers trades (moins de 55 %) : pause et analyse avant de continuer'}
     else if(isEval&&total>=c.T&&!daysOk){cls='mid';t='PROFIT OK, JOURS MANQUANTS';s=nt?'Clôture la journée, reprends demain (min '+c.md+' jours)':'Un seul trade au risque minimal ('+fmt(c.rm)+') pour valider ce jour'}
@@ -449,9 +450,10 @@ button.theme{min-height:44px;min-width:64px}
     else{var o=JSON.parse(localStorage.getItem('planv3')||'null');
       if(o&&o.slots){Object.keys(o.slots).forEach(function(k){var i=(o.slots[k]||{}).inp;if(i){delete i.gday;cfgs[k]=i}});acct=o.acct||'sig';phase=o.phase||'eval'}}
   }catch(e){}
+  try{var re=cfgs.rap_eval;if(re&&String(re.gp)==='25'){re.gp='30'}}catch(e){}
   if(!PRE[acct])acct='sig';if(phase!=='eval'&&phase!=='fund')phase='eval';
   load();render();
-  var VERSION='v19',BUILD='29/11/2026';
+  var VERSION='v21',BUILD='29/11/2026';
   $('ver').textContent='Version '+VERSION+' · '+BUILD;
   document.title='Plan évaluation et financé · '+VERSION;
   var de=document.documentElement,fsBtn=$('fs'),fsNote=$('fsnote');
