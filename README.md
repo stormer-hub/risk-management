@@ -4,13 +4,13 @@
 
 Outil de gestion du risque pour les comptes de prop firm, en phase d'**évaluation** comme en phase **financée**. Il calcule le risque à prendre sur chaque trade, surveille le drawdown et applique tes règles de discipline : fenêtre de l'Open US, pertes d'affilée, nombre de trades et objectif du jour.
 
-Version actuelle : **v28** (29/11/2026)
+Version actuelle : **v29** (29/11/2026)
 
 ---
 
 ## Installation
 
-L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v28.html`.
+L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v29.html`.
 
 - **Ordinateur** : ouvre le fichier dans ton navigateur.
 - **iPhone** : ouvre le fichier dans Safari, puis Partager → « Sur l'écran d'accueil ». L'icône créée lance l'outil en plein écran, sans la barre de Safari.
@@ -83,6 +83,17 @@ Le réglage **Risque minimal par trade ($)** est le plus petit risque que l'outi
 
 ---
 
+## Coussin progressif et taille max (financé Rapide)
+
+- **Coussin minimum : 1 000 $.** Les payouts commencent dès que le drawdown restant dépasse 3 000 $.
+- **Au-delà, la moitié du gain du jour se retire** chaque soir. L'autre moitié reste sur le compte et fait grossir le drawdown restant, donc la taille de position (10 % du drawdown restant).
+- **Taille max : 30 micros (3 minis).** Avec un risque minimal de 100 $ par micro, elle est atteinte à 30 000 $ de drawdown restant (3 000 $ de risque par trade). Au-delà, **tout l'excédent se retire**.
+- **Retrait max : 10 000 $ par jour.**
+- Une journée perdante ne déclenche aucun retrait.
+- Sur Signature, le comportement ne change pas : tout l'excédent au-delà du coussin se retire, sans taille max (réglages modifiables).
+
+---
+
 ## Données conservées dans le navigateur
 
 - **Conservés** : les réglages de chaque compte et de chaque phase (drawdown initial, objectifs, horaires, pertes d'affilée, etc.), ainsi qu'une pause en cours.
@@ -93,6 +104,14 @@ Il n'y a aucune synchronisation entre appareils.
 ---
 
 ## Changelog
+
+### v29 (29/11/2026)
+- Financé Rapide, **coussin progressif** : au-delà du coussin minimum de 1 000 $, **50 % du gain du jour se retire** et 50 % reste pour faire grossir la taille de position, jusqu'à la **taille max de 30 micros (3 minis)**. Une fois la taille max atteinte, tout l'excédent se retire.
+- Le **retrait max est plafonné à 10 000 $ par jour** (Rapide).
+- Nouveaux réglages : **Taille max (en micros)**, **Part du gain du jour retirée tant que la taille max n'est pas atteinte (%)** et **Retrait max par jour ($)**. Défauts Rapide : 30 micros, 50 %, 10 000 $. Défauts Signature : illimitée, 100 %, illimité, donc aucun changement.
+- La carte de progression affiche la **taille en micros** (par exemple « taille ≈ 12 micros sur 30 ») et le drawdown restant à partir duquel la taille max est atteinte.
+- Le risque par trade ne dépasse jamais la taille max × le risque minimal (3 000 $ sur Rapide).
+- Pourquoi : en simulation sur 120 jours (50 % de trades gagnants, gain moyen 1,8 R), le premier payout arrive dès le jour 13 comme avec un petit coussin, et les retraits sont environ 4 fois plus élevés qu'en retirant tout chaque soir. Le risque de perdre le compte reste d'environ 0,4 %.
 
 ### v28 (29/11/2026)
 - Financé Rapide : le **coussin à construire passe de 4 000 $ à 1 000 $**. Les payouts commencent au-delà de 3 000 $ de drawdown restant, contre 6 000 $ avant. Les réglages déjà enregistrés à 4 000 $ sont mis à jour automatiquement.
