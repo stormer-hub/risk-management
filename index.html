@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Plan">
+<meta name="apple-mobile-web-app-title" content="Tiens le Cap">
 <meta name="theme-color" content="#0e151b">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Plan évaluation et financé</title>
+<title>Tiens le Cap</title>
 <style>
 :root{
   --bg:#f1f4f6;--card:#fff;--ink:#14202b;--mute:#5b6b79;--line:#d9e0e6;
@@ -111,7 +111,7 @@ button.theme{min-height:44px;min-width:64px}
 </head>
 <body>
 <main>
-  <h1 id="title" class="sr">Plan</h1>
+  <h1 id="title" class="sr">Tiens le Cap</h1>
 
   <div id="banner" class="go">GO<small></small></div>
 
@@ -305,7 +305,7 @@ button.theme{min-height:44px;min-width:64px}
     var passed=isEval&&total>=c.T&&consOk&&daysOk;
     var over=!S.ok||C<=0||nt>=c.mt||(isEval&&c.cs>0&&S.d>=G-3*c.rs)||passed||(isEval&&total>=c.T&&!daysOk&&nt>0)||(isEval&&total>=c.T&&c.cs<=0&&daysOk);
     var phN=isEval?'évaluation':'financé';
-    $('title').textContent='Plan · '+PRE[acct].n+' · '+phN;
+    $('title').textContent='Tiens le Cap · '+PRE[acct].n+' · '+phN;
     $('t1').className='tab'+(isEval?' on':'');$('t2').className='tab'+(isEval?'':' on');
     document.querySelectorAll('.ev').forEach(function(e){e.style.display=isEval?'':'none'});
     document.querySelectorAll('.fu').forEach(function(e){e.style.display=isEval?'none':''});
@@ -453,9 +453,9 @@ button.theme{min-height:44px;min-width:64px}
   try{var re=cfgs.rap_eval;if(re&&String(re.gp)==='25'){re.gp='30'}}catch(e){}
   if(!PRE[acct])acct='sig';if(phase!=='eval'&&phase!=='fund')phase='eval';
   load();render();
-  var VERSION='v21',BUILD='29/11/2026';
-  $('ver').textContent='Version '+VERSION+' · '+BUILD;
-  document.title='Plan évaluation et financé · '+VERSION;
+  var VERSION='v22',BUILD='29/11/2026';
+  $('ver').textContent='Tiens le Cap · version '+VERSION+' · '+BUILD;
+  document.title='Tiens le Cap · '+VERSION;
   var de=document.documentElement,fsBtn=$('fs'),fsNote=$('fsnote');
   var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true;
   if(standalone){fsBtn.hidden=true}

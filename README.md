@@ -1,14 +1,16 @@
-# Plan évaluation et financé
+# Tiens le Cap
+
+*Le cap vers le financé et les payouts, la discipline pour y arriver.*
 
 Outil de gestion du risque pour les comptes de prop firm, en phase d'**évaluation** comme en phase **financée**. Il calcule le risque à prendre sur chaque trade, surveille le drawdown et applique tes règles de discipline : fenêtre de l'Open US, pertes d'affilée, nombre de trades et objectif du jour.
 
-Version actuelle : **v21** (29/11/2026)
+Version actuelle : **v22** (29/11/2026)
 
 ---
 
 ## Installation
 
-L'outil tient dans un seul fichier HTML : `Gestion_risque_plan_évaluation_et_financé_v21.html`.
+L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v22.html`.
 
 - **Ordinateur** : ouvre le fichier dans ton navigateur.
 - **iPhone** : ouvre le fichier dans Safari, puis Partager → « Sur l'écran d'accueil ». L'icône créée lance l'outil en plein écran, sans la barre de Safari.
@@ -91,6 +93,10 @@ Il n'y a aucune synchronisation entre appareils.
 ---
 
 ## Changelog
+
+### v22 (29/11/2026)
+- L'outil s'appelle maintenant **Tiens le Cap** : titre de la page, nom sous l'icône de l'écran d'accueil, pied de page et nom du fichier (`Tiens_le_Cap_v22.html`).
+- Aucun changement de calcul. Tes réglages enregistrés sont conservés.
 
 ### v21 (29/11/2026)
 - Rapide EOD 50K : l'objectif du jour par défaut passe à **30 % de l'objectif, soit 900 $**, ce qui correspond à la consistance maximale. Rien à régler : 900 $ les trois premiers jours, puis le reste (300 $) le dernier jour, calculé automatiquement.
