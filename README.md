@@ -4,13 +4,13 @@
 
 Outil de gestion du risque pour les comptes de prop firm, en phase d'**évaluation** comme en phase **financée**. Il calcule le risque à prendre sur chaque trade, surveille le drawdown et applique tes règles de discipline : fenêtre de l'Open US, pertes d'affilée, nombre de trades et objectif du jour.
 
-Version actuelle : **v30** (29/11/2026)
+Version actuelle : **v31** (29/11/2026)
 
 ---
 
 ## Installation
 
-L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v30.html`.
+L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v31.html`.
 
 - **Ordinateur** : ouvre le fichier dans ton navigateur.
 - **iPhone** : ouvre le fichier dans Safari, puis Partager → « Sur l'écran d'accueil ». L'icône créée lance l'outil en plein écran, sans la barre de Safari.
@@ -84,7 +84,7 @@ Le bouton **Nouveau compte** remplit les champs pour un compte neuf : drawdown r
 Le réglage **Risque minimal par trade ($)** est le plus petit risque que l'outil te proposera. Il correspond à **1 micro × ton stop habituel**. Sur le MNQ, 1 point vaut 2 $ (4 ticks de 0,50 $). Avec un stop de 25 points, le risque minimal est donc de 50 $.
 
 - Le risque proposé ne descend jamais sous ce montant, même près de l'objectif d'évaluation ou de l'objectif du jour. Si tu dépasses un peu l'objectif, ce n'est pas grave : la limite de gain du jour réglée sur la plateforme coupe le trade.
-- Il ne dépasse jamais le drawdown restant. Si le drawdown restant est inférieur au risque minimal, le bandeau affiche **DRAWDOWN SOUS LE RISQUE MINIMAL**.
+- **Exception de survie :** le risque ne dépasse jamais **20 % du drawdown restant** (5 pertes de marge au minimum). Quand ce plafond passe sous le risque minimal, le bandeau affiche **ZONE CRITIQUE : 1 MICRO** et donne le stop maximal en points, par exemple 50 $ = 1 micro MNQ avec 25 points de stop.
 - Les valeurs par défaut sont 50 $ (Signature) et 100 $ (Rapide). Ajuste-les à ton stop réel.
 
 ---
@@ -110,6 +110,11 @@ Il n'y a aucune synchronisation entre appareils.
 ---
 
 ## Changelog
+
+### v31 (30/11/2026)
+- Sécurité : le risque proposé ne dépasse plus jamais **20 % du drawdown restant**, même si le risque minimal est plus élevé. Exemple sur le Rapide : avec 263 $ de drawdown, l'outil proposait 100 $ (38 %), il propose maintenant 50 $.
+- Nouveau bandeau **ZONE CRITIQUE : 1 MICRO** : il indique le stop maximal en points pour 1 micro MNQ, ou te conseille d'arrêter la journée. Il remplace l'ancien bandeau « Drawdown sous le risque minimal ».
+- Le risque d'évaluation Signature au-delà de 20 % reste inchangé (30 % du drawdown restant une fois en gain, comme prévu par ses réglages).
 
 ### v30 (30/11/2026)
 - Correction : la règle « jamais de taille plus grande après une perte » ne s'applique plus quand le trade perdu avait été réduit pour finir l'objectif (objectif d'évaluation, objectif du jour ou jours manquants). Le risque proposé est maintenant le même, que la séance ait été suivie dans l'outil ou que le compte ait été ressaisi.

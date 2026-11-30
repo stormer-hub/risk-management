@@ -313,7 +313,9 @@ button.theme{min-height:44px;min-width:64px}
     if(isEval&&total>=c.T&&!daysOk){R=c.rm;red=true}
     if(!S.hr)S.hr=[];var lh=S.hist.length?S.hist[S.hist.length-1]:0,lr=!!S.hr[S.hist.length-1];if(lh<0&&!lr)R=Math.max(c.rm,Math.min(R,-lh));
     if(c.mx>0)R=Math.min(R,c.mx*c.rm);
-    R=Math.max(1,Math.round(R/5)*5);R=Math.min(R,Math.max(1,Math.floor(C)));
+    var cap=(isEval&&c.cs<=0?Math.max(0.2,c.r1):0.2)*C,tiny=false;
+    if(R>cap){R=cap;tiny=R<c.rm}
+    R=tiny?Math.max(5,Math.floor(R/5)*5):Math.max(1,Math.round(R/5)*5);R=Math.min(R,Math.max(1,Math.floor(C)));
     var rv=num('rreal');
     if(!isNaN(rv)&&rv>0)R=Math.min(rv,Math.max(1,Math.floor(C)));
     curR=R;curRed=red&&isNaN(rv);curGain=Math.round(R*c.rr);
@@ -397,7 +399,7 @@ button.theme{min-height:44px;min-width:64px}
     else if(inPause){var ps=Math.ceil(pRem/1000);cls='no';t='PAUSE '+Math.floor(ps/60)+':'+('0'+(ps%60)).slice(-2)+'<br>VERROUILLE TON COMPTE';s=c.ml+' pertes d’affilée. Sur ta plateforme de trading, clique sur le verrouillage du compte pour '+c.pm+' min, sans réfléchir. Puis éloigne-toi de l’écran.'}
     else if(!S.ok){cls='no';t='SAISIS TON COMPTE';s='Recopie le drawdown restant et le gain cumulé affichés par ta prop firm, puis valide'}
     else if(inWin){cls='no';t='HORS FENÊTRE : NE TRADE PAS';s='Open US · clôture ou protège ta position · reprise à '+hhmm(c.be)+' (dans '+minsLeft+' min)'}
-    else if(C<c.rm){cls='no';t='DRAWDOWN SOUS LE RISQUE MINIMAL';s='Il reste '+fmt(C)+' de drawdown, moins que le risque minimal ('+fmt(c.rm)+') : un trade à 1 micro avec ton stop habituel ferait perdre le compte'}
+    else if(tiny&&!armed){cls='no';t='ZONE CRITIQUE : 1 MICRO';s='Il reste '+fmt(C)+' de drawdown : risque plafonné à 20 % ('+fmt(R)+'), soit 1 micro MNQ avec un stop de '+Math.floor(R/2)+' points max. Sinon, arrête la journée.'}
     else if(passed){cls='go';t='OBJECTIF ATTEINT';s=(c.cs>0||c.md>1)?'Clôture la journée pour valider':'Tu t’arrêtes'}
     else if(alert20){cls='no';t='STATS DÉGRADÉES';s=w20+' gagnants sur les 20 derniers trades (moins de 55 %) : pause et analyse avant de continuer'}
     else if(isEval&&total>=c.T&&!daysOk){cls='mid';t='PROFIT OK, JOURS MANQUANTS';s=nt?'Clôture la journée, reprends demain (min '+c.md+' jours)':'Un seul trade au risque minimal ('+fmt(c.rm)+') pour valider ce jour'}
@@ -409,7 +411,7 @@ button.theme{min-height:44px;min-width:64px}
     else if(c.rr<1.25){cls='no';t='PASSE';s=rv2}
     else if(c.rr<1.5){cls='mid';t='TOLÉRANCE';s=rv2}
     else if(!armed){cls='mid';t='EN ATTENTE DU SETUP';s='Risque prêt : '+fmt(R)+' · patiente, valide seulement quand le setup est complet'}
-    else{cls='go';t='GO';s='Setup validé : stop et cible AVANT l’entrée, risque '+fmt(R)}
+    else{cls='go';t='GO';s='Setup validé : stop et cible AVANT l’entrée, risque '+fmt(R)+(tiny?' (1 micro, stop '+Math.floor(R/2)+' points max)':'')}
     var b=$('banner');b.className=cls;b.innerHTML=t+'<small>'+s+'</small>';
 
     var L=['<li>'+c.ml+' pertes d’affilée : verrouille le compte de trading sur la plateforme pendant '+c.pm+' min, puis éloigne-toi de l’écran.</li>',(isFinite(c.mt)?'<li>'+c.mt+' trades maximum par jour.</li>':'<li>Pas de limite de trades par jour.</li>'),'<li>Aucun trade de '+hhmm(c.bs)+' à '+hhmm(c.be)+' (Open US).</li>','<li>Stop et cible posés avant l’entrée.</li>','<li>Jamais de taille plus grande après une perte.</li>'];
@@ -484,7 +486,7 @@ button.theme{min-height:44px;min-width:64px}
   ['rap_eval','rap_fund'].forEach(function(k){try{var x=cfgs[k];if(x&&String(x.rm)==='200')x.rm='100'}catch(e){}});
   if(!PRE[acct])acct='sig';if(phase!=='eval'&&phase!=='fund')phase='eval';
   load();render();
-  var VERSION='v30',BUILD='29/11/2026';
+  var VERSION='v31',BUILD='29/11/2026';
   $('ver').textContent='Tiens le Cap · version '+VERSION+' · '+BUILD;
   document.title='Tiens le Cap · '+VERSION;
   var de=document.documentElement,fsBtn=$('fs'),fsNote=$('fsnote');
