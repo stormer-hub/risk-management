@@ -174,6 +174,11 @@ button.theme{min-height:44px;min-width:64px}
     <div class="mute" style="margin-top:8px" id="pg1"></div>
     <div class="mute" style="margin-top:4px" id="pg2"></div>
     <div class="mute" style="margin-top:4px" id="pg3"></div>
+    <details id="adjD" style="margin-top:12px"><summary>Ajuster le drawdown (frais, décalage avec la plateforme)</summary>
+      <div class="row" style="margin-top:8px"><label for="adj" class="mute">Drawdown restant affiché par ta prop firm ($)</label><input id="adj" type="number" inputmode="decimal" step="any"></div>
+      <button class="s" id="adjok" type="button" style="margin-top:8px;width:100%">Ajuster</button>
+      <div class="mute" id="adjst" style="margin-top:6px;font-size:13px">L’écart est imputé au gain du jour, comme des frais. Les trades de la séance sont conservés.</div>
+    </details>
   </section>
 
   <section class="card">
@@ -221,9 +226,9 @@ button.theme{min-height:44px;min-width:64px}
     sig:{n:'Signature',dd:500,tt:1000,tr:0,lk:0,cs:0,md:1,gp:0,mm:1500,fg:10,gb:10,rm:50,sp:80,mx:0,ws:100,wc:0},
     rap:{n:'Rapide EOD 50K',dd:2000,tt:3000,tr:1,lk:100,cs:30,md:4,gp:30,mm:1000,fg:10,gb:10,rm:100,sp:90,mx:30,ws:50,wc:10000}
   };
-  var pauseUntil=0,acct='sig',phase='eval',cfgs={},mem={},S=blank(),curR=0,curGain=0,prevOk=null;
+  var curRed=false,pauseUntil=0,acct='sig',phase='eval',cfgs={},mem={},S=blank(),curR=0,curGain=0,prevOk=null;
   // État du compte : en mémoire seulement (perdu au rechargement), saisi avant chaque séance.
-  function blank(){return {ok:false,known:false,P:0,F:0,d:0,t0:0,days0:0,best0:0,built:false,hist:[],log:[],armed:false,nv:0,nc:0,at:''}}
+  function blank(){return {ok:false,known:false,P:0,F:0,d:0,t0:0,days0:0,best0:0,built:false,hist:[],hr:[],log:[],armed:false,nv:0,nc:0,at:''}}
   function fmt(n){return Math.round(n).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g,' ').replace('-','−')+' $'}
   function fmtS(n){return (n>0?'+':'')+fmt(n)}
   function r2(x){return Math.round(x*100)/100}
@@ -240,7 +245,7 @@ button.theme{min-height:44px;min-width:64px}
     var a=document.activeElement;
     function set(id,v){if(a!==$(id))$(id).value=v}
     if(S.known){set('sdd',r2(S.P+S.d-S.F));set('spro',r2(S.P+S.d))}else{set('sdd','');set('spro','')}
-    set('sd0',r2(S.d));set('st0',S.t0+S.hist.length);set('sdays',S.days0);set('sbest',r2(S.best0));$('sbuilt').checked=!!S.built;
+    set('sd0',r2(S.d));if(S.known)set('adj',r2(S.P+S.d-S.F));set('st0',S.t0+S.hist.length);set('sdays',S.days0);set('sbest',r2(S.best0));$('sbuilt').checked=!!S.built;
   }
   function load(){
     writeCfg(cfgs[key()]||{});
@@ -287,29 +292,31 @@ button.theme{min-height:44px;min-width:64px}
   function render(){
     var c=cfg(),isEval=phase==='eval',F=S.F;
     var total=S.P+S.d,C=total-F,nt=S.t0+S.hist.length;
-    var R,G=0,capD=0;
+    var R,G=0,capD=0,red=false;
     var best=Math.max(S.best0,S.d,0),daysDone=S.days0+(nt>0?1:0),daysOk=daysDone>=c.md,consOk=c.cs<=0||best<=c.cs/100*total+1e-6;
     if(isEval&&c.cs>0){
       G=c.gp/100*c.T;capD=c.cs/100*c.T;
       var gv=num('gday');
       if(!isNaN(gv)&&gv>0){G=gv;capD=Math.max(capD,G)}
       var need=total>=c.T?G-S.d:Math.min(G-S.d,c.T-total);
+      if(Math.max(need,0)/c.rs<c.rx*C)red=true;
       R=Math.max(c.rm,Math.min(Math.max(need,0)/c.rs,c.rx*C));
+      if((capD-S.d)/c.rs<R)red=true;
       R=Math.max(c.rm,Math.min(R,(capD-S.d)/c.rs));
     }else if(isEval){
       var R0=c.r0*c.D;
       R=total>0?Math.max(R0,c.r1*C):Math.min(R0,Math.max(c.rm,c.r0*C));
       R=Math.round(R/5)*5;
       var rest=c.T-total;
-      if(rest/c.rs<R)R=Math.max(c.rm,rest/c.rs);
+      if(rest/c.rs<R){R=Math.max(c.rm,rest/c.rs);red=true}
     }else{R=Math.max(c.rm,((S.built||C>=c.D+c.M)?c.g:c.gb)*C)}
-    if(isEval&&total>=c.T&&!daysOk)R=c.rm;
-    var lh=S.hist.length?S.hist[S.hist.length-1]:0;if(lh<0)R=Math.max(c.rm,Math.min(R,-lh));
+    if(isEval&&total>=c.T&&!daysOk){R=c.rm;red=true}
+    if(!S.hr)S.hr=[];var lh=S.hist.length?S.hist[S.hist.length-1]:0,lr=!!S.hr[S.hist.length-1];if(lh<0&&!lr)R=Math.max(c.rm,Math.min(R,-lh));
     if(c.mx>0)R=Math.min(R,c.mx*c.rm);
     R=Math.max(1,Math.round(R/5)*5);R=Math.min(R,Math.max(1,Math.floor(C)));
     var rv=num('rreal');
     if(!isNaN(rv)&&rv>0)R=Math.min(rv,Math.max(1,Math.floor(C)));
-    curR=R;curGain=Math.round(R*c.rr);
+    curR=R;curRed=red&&isNaN(rv);curGain=Math.round(R*c.rr);
     var gr=num('greal');if(!isNaN(gr)&&gr>0)curGain=Math.round(gr);
     var nl=Math.floor(C/Math.max(1,R));
     var l20=(S.log||[]).slice(-20),w20=l20.reduce(function(a,x){return a+x},0),alert20=l20.length>=20&&w20<11;
@@ -380,6 +387,7 @@ button.theme{min-height:44px;min-width:64px}
       if(c.tr)pg3=locked?'Drawdown verrouillé':'Verrouillage dans '+fmt(c.L-F)+' de gain à la clôture : pas de retrait avant';
       $('fclose').textContent='Clôturer la journée'+(wd>0?' et retirer '+fmt(wd)+' (net '+fmt(wd*c.sp)+')':'');
     }
+    $('adjD').style.display=S.ok?'':'none';
     $('pg1').textContent=pg1+(S.ok&&l20.length?' · '+w20+'/'+l20.length+' gagnants (séance)':'');$('pg2').textContent=pg2;$('pg3').textContent=pg3;
 
     // Bandeau
@@ -437,17 +445,24 @@ button.theme{min-height:44px;min-width:64px}
   STF.forEach(function(id){var f=function(){S.ok=false;S.armed=false;render()};$(id).addEventListener('input',f);$(id).addEventListener('change',f)});
 
   $('bw').addEventListener('click',function(){S.d+=curGain;S.hist.push(curGain);S.armed=false;S.log.push(1);$('rreal').value='';$('greal').value='';fillFields();render()});
-  $('bl').addEventListener('click',function(){S.d-=curR;S.hist.push(-curR);S.armed=false;S.log.push(0);if(lossRun()>=cfg().ml)pauseUntil=Date.now()+cfg().pm*60000;$('rreal').value='';$('greal').value='';fillFields();render()});
-  $('undo').addEventListener('click',function(){if(S.hist.length){var u=S.hist.pop();S.d-=u;if(S.log.length)S.log.pop();if(u<0)pauseUntil=0;fillFields();render()}});
+  $('bl').addEventListener('click',function(){S.d-=curR;S.hist.push(-curR);S.hr[S.hist.length-1]=curRed;S.armed=false;S.log.push(0);if(lossRun()>=cfg().ml)pauseUntil=Date.now()+cfg().pm*60000;$('rreal').value='';$('greal').value='';fillFields();render()});
+  $('undo').addEventListener('click',function(){if(S.hist.length){var u=S.hist.pop();S.hr.length=S.hist.length;S.d-=u;if(S.log.length)S.log.pop();if(u<0)pauseUntil=0;fillFields();render()}});
   $('fclose').addEventListener('click',function(){
     if(!S.ok)return;var c=cfg(),nt=S.t0+S.hist.length;
     if(nt>0){S.days0++;S.best0=Math.max(S.best0,S.d)}
     S.P+=S.d;
     if(c.tr&&S.F<c.L)S.F=Math.min(Math.max(S.F,S.P-c.D),c.L);
     if(phase==='fund'){var cc=S.P-S.F;if(cc>=c.D+c.M-1e-6)S.built=true;S.P-=wdOf(c,cc,S.d)}
-    S.d=0;S.t0=0;S.hist=[];S.armed=false;S.nv=0;S.nc=0;$('rreal').value='';$('greal').value='';$('gday').value='';
+    S.d=0;S.t0=0;S.hist=[];S.hr=[];S.armed=false;S.nv=0;S.nc=0;$('rreal').value='';$('greal').value='';$('gday').value='';
     fillFields();render();
   });
+  $('adjok').addEventListener('click',function(){
+    var v=num('adj');if(!S.ok||isNaN(v))return;var C=S.P+S.d-S.F,dl=v-C;
+    S.d+=dl;$('adjst').textContent='Drawdown ajusté de '+fmtS(dl)+' (imputé au gain du jour).';fillFields();render();
+  });
+  // Dans le bloc Compte : modifier le drawdown restant décale aussi le gain cumulé et le gain du jour (cas des frais)
+  $('sdd').addEventListener('input',function(){if(!S.known)return;var v=num('sdd');if(isNaN(v))return;var dl=v-(S.P+S.d-S.F);
+    $('spro').value=r2(S.P+S.d+dl);$('sd0').value=r2(S.d+dl);render()});
   $('gok').addEventListener('click',function(){var t=new Date(),z=function(n){return ('0'+n).slice(-2)};S.armed=true;S.nv++;S.at=z(t.getHours())+':'+z(t.getMinutes())+':'+z(t.getSeconds());render()});
   $('gno').addEventListener('click',function(){S.armed=false;S.nc++;S.nv=Math.max(0,S.nv-1);render()});
   CFG.concat(['gday','rreal','greal','tr']).forEach(function(id){$(id).addEventListener('input',render);$(id).addEventListener('change',render)});
@@ -469,7 +484,7 @@ button.theme{min-height:44px;min-width:64px}
   ['rap_eval','rap_fund'].forEach(function(k){try{var x=cfgs[k];if(x&&String(x.rm)==='200')x.rm='100'}catch(e){}});
   if(!PRE[acct])acct='sig';if(phase!=='eval'&&phase!=='fund')phase='eval';
   load();render();
-  var VERSION='v29',BUILD='29/11/2026';
+  var VERSION='v30',BUILD='29/11/2026';
   $('ver').textContent='Tiens le Cap · version '+VERSION+' · '+BUILD;
   document.title='Tiens le Cap · '+VERSION;
   var de=document.documentElement,fsBtn=$('fs'),fsNote=$('fsnote');

@@ -4,13 +4,13 @@
 
 Outil de gestion du risque pour les comptes de prop firm, en phase d'**évaluation** comme en phase **financée**. Il calcule le risque à prendre sur chaque trade, surveille le drawdown et applique tes règles de discipline : fenêtre de l'Open US, pertes d'affilée, nombre de trades et objectif du jour.
 
-Version actuelle : **v29** (29/11/2026)
+Version actuelle : **v30** (29/11/2026)
 
 ---
 
 ## Installation
 
-L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v29.html`.
+L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v30.html`.
 
 - **Ordinateur** : ouvre le fichier dans ton navigateur.
 - **iPhone** : ouvre le fichier dans Safari, puis Partager → « Sur l'écran d'accueil ». L'icône créée lance l'outil en plein écran, sans la barre de Safari.
@@ -69,6 +69,12 @@ Une alerte ⚠ s'affiche quand tes chiffres ne collent pas avec tes réglages. P
 3. Après le trade, clique sur **Gagné** ou **Perdu**. Tu peux corriger le risque réel ou le gain réel dans les petits champs « réel ».
 4. En fin de journée, clique sur **Clôturer la journée**. Sur un drawdown suiveur, l'outil recalcule alors le drawdown. En financé, il affiche le montant à retirer.
 
+### Ajuster le drawdown en cours de séance
+
+Les frais peuvent créer un décalage entre l'outil et ta plateforme. Dans ce cas, ouvre **« Ajuster le drawdown »** sous la carte de progression, saisis le drawdown restant affiché par ta prop firm et clique sur **Ajuster**. L'écart est imputé au gain du jour, comme des frais, et les trades de la séance sont conservés.
+
+Dans le bloc Compte aussi, modifier le drawdown restant décale automatiquement le gain cumulé et le gain du jour du même montant.
+
 Le bouton **Nouveau compte** remplit les champs pour un compte neuf : drawdown restant = drawdown initial, gain cumulé = 0.
 
 ---
@@ -104,6 +110,11 @@ Il n'y a aucune synchronisation entre appareils.
 ---
 
 ## Changelog
+
+### v30 (30/11/2026)
+- Correction : la règle « jamais de taille plus grande après une perte » ne s'applique plus quand le trade perdu avait été réduit pour finir l'objectif (objectif d'évaluation, objectif du jour ou jours manquants). Le risque proposé est maintenant le même, que la séance ait été suivie dans l'outil ou que le compte ait été ressaisi.
+- Nouveau : **« Ajuster le drawdown »** sous la carte de progression, pour recaler l'outil sur la plateforme (frais, décalage) sans perdre les trades de la séance. L'écart est imputé au gain du jour.
+- Dans le bloc Compte, modifier le drawdown restant décale automatiquement le gain cumulé et le gain du jour du même montant, ce qui évite une fausse alerte d'incohérence.
 
 ### v29 (29/11/2026)
 - Financé Rapide, **coussin progressif** : au-delà du coussin minimum de 1 000 $, **50 % du gain du jour se retire** et 50 % reste pour faire grossir la taille de position, jusqu'à la **taille max de 30 micros (3 minis)**. Une fois la taille max atteinte, tout l'excédent se retire.
