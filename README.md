@@ -4,13 +4,13 @@
 
 Outil de gestion du risque pour les comptes de prop firm, en phase d'**évaluation** comme en phase **financée**. Il calcule le risque à prendre sur chaque trade, surveille le drawdown et applique tes règles de discipline : fenêtre de l'Open US, pertes d'affilée, nombre de trades et objectif du jour.
 
-Version actuelle : **v31** (29/11/2026)
+Version actuelle : **v34** (29/11/2026)
 
 ---
 
 ## Installation
 
-L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v31.html`.
+L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v34.html`.
 
 - **Ordinateur** : ouvre le fichier dans ton navigateur.
 - **iPhone** : ouvre le fichier dans Safari, puis Partager → « Sur l'écran d'accueil ». L'icône créée lance l'outil en plein écran, sans la barre de Safari.
@@ -64,7 +64,7 @@ Une alerte ⚠ s'affiche quand tes chiffres ne collent pas avec tes réglages. P
 
 ## Pendant la séance
 
-1. Saisis le **RR net du setup**.
+1. Saisis le **RR net du setup** et le **stop technique en ticks**, donné par la structure du marché. Choisis **Micro (MNQ)** ou **Mini (NQ)** : toute la position est calculée dans ce contrat, sans dépasser le risque proposé, par exemple « 2 minis = risque réel 1 000 $ ». L'autre contrat est rappelé en dessous, pour comparer (« En micro : 24 micros = 1 200 $ »). Rappel : 1 tick vaut 0,50 $ en micro (MNQ) et 5 $ en mini (NQ), et 1 mini = 10 micros. Si même 1 micro dépasse le risque, il affiche « Stop trop large · passe » et bloque la validation.
 2. Quand le setup est complet, clique sur **✓ Setup complet et valide**.
 3. Après le trade, clique sur **Gagné** ou **Perdu**. Tu peux corriger le risque réel ou le gain réel dans les petits champs « réel ».
 4. En fin de journée, clique sur **Clôturer la journée**. Sur un drawdown suiveur, l'outil recalcule alors le drawdown. En financé, il affiche le montant à retirer.
@@ -84,7 +84,7 @@ Le bouton **Nouveau compte** remplit les champs pour un compte neuf : drawdown r
 Le réglage **Risque minimal par trade ($)** est le plus petit risque que l'outil te proposera. Il correspond à **1 micro × ton stop habituel**. Sur le MNQ, 1 point vaut 2 $ (4 ticks de 0,50 $). Avec un stop de 25 points, le risque minimal est donc de 50 $.
 
 - Le risque proposé ne descend jamais sous ce montant, même près de l'objectif d'évaluation ou de l'objectif du jour. Si tu dépasses un peu l'objectif, ce n'est pas grave : la limite de gain du jour réglée sur la plateforme coupe le trade.
-- **Exception de survie :** le risque ne dépasse jamais **20 % du drawdown restant** (5 pertes de marge au minimum). Quand ce plafond passe sous le risque minimal, le bandeau affiche **ZONE CRITIQUE : 1 MICRO** et donne le stop maximal en points, par exemple 50 $ = 1 micro MNQ avec 25 points de stop.
+- **Exception de survie :** le risque ne dépasse jamais **20 % du drawdown restant** (5 pertes de marge au minimum). Quand ce plafond passe sous le risque minimal, le bandeau affiche **ZONE CRITIQUE** et indique le stop maximal accepté avec 1 micro, par exemple 130 ticks pour 65 $ de risque.
 - Les valeurs par défaut sont 50 $ (Signature) et 100 $ (Rapide). Ajuste-les à ton stop réel.
 
 ---
@@ -110,6 +110,24 @@ Il n'y a aucune synchronisation entre appareils.
 ---
 
 ## Changelog
+
+### v34 (01/12/2026)
+- La taille se calcule **entièrement en micros ou entièrement en minis**, au choix (boutons Micro (MNQ) / Mini (NQ) sous le stop). Il n'y a plus de mélange minis + micros. Le choix est mémorisé.
+- L'autre contrat est affiché en dessous pour comparer. Si le stop est trop large en mini, l'outil bloque l'entrée et indique la taille possible en micro.
+- La taille max reste de 30 micros, soit 3 minis.
+
+### v33 (01/12/2026)
+- Le stop technique se saisit maintenant **en ticks** au lieu de points, ce qui est plus précis.
+- La taille s'affiche en **minis + micros**, par exemple « 2 minis + 4 micros (24 micros) ». 1 tick = 0,50 $ en micro (MNQ) et 5 $ en mini (NQ), soit 1 mini = 10 micros.
+- Le réglage « Valeur du point » devient **Valeur du tick pour 1 micro** (0,50 $ par défaut).
+- Le bandeau de zone critique indique le stop maximal en ticks.
+
+### v32 (01/12/2026)
+- Nouveau champ **Stop technique (points)** sous le RR. L'outil calcule le **nombre de micros à empiler** sans dépasser le risque proposé (arrondi en dessous) et affiche le risque réel correspondant. La perte max, le gain probable et les boutons Gagné/Perdu utilisent ce risque réel.
+- Si 1 micro dépasse déjà le risque proposé, l'outil affiche « Stop trop large · passe » et bloque la validation du setup.
+- Nouveau réglage **Valeur du point pour 1 micro** (2 $ pour le MNQ). La taille max (30 micros sur Rapide) est respectée.
+- Le bandeau de zone critique indique le stop maximal accepté avec 1 micro, au lieu d'imposer 1 micro.
+- Le champ stop se vide après chaque trade.
 
 ### v31 (30/11/2026)
 - Sécurité : le risque proposé ne dépasse plus jamais **20 % du drawdown restant**, même si le risque minimal est plus élevé. Exemple sur le Rapide : avec 263 $ de drawdown, l'outil proposait 100 $ (38 %), il propose maintenant 50 $.

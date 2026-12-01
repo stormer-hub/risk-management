@@ -150,6 +150,9 @@ button.theme{min-height:44px;min-width:64px}
 
   <section class='card' id='gate'>
     <div class='row'><label for='rr' class='mid2'>RR net du setup</label><input id='rr' type='number' inputmode='decimal' step='0.05'></div>
+    <div class='row' style='margin-top:8px'><label for='spt' class='mid2'>Stop technique (ticks)</label><input id='spt' type='number' inputmode='numeric' step='1' placeholder='ticks'></div>
+    <div class='tabs'><button class='tab on' id='cmi' type='button'>Micro (MNQ)</button><button class='tab' id='cmn' type='button'>Mini (NQ)</button></div>
+    <div class='mid2' id='mic' style='margin-top:6px;text-align:center'></div>
     <button class='w' id='gok' type='button' style='margin-top:12px;width:100%;font-size:20px;padding:22px 10px'>✓ Setup complet et valide</button>
     <button class='s' id='gno' type='button' style='margin-top:10px;width:100%'>Le setup a disparu : je n’entre pas</button>
     <div class='mute' id='gst' style='margin-top:8px'></div>
@@ -192,7 +195,8 @@ button.theme{min-height:44px;min-width:64px}
         <label class="ev">Gain visé par jour (% objectif)<input id="gp" type="number" inputmode="decimal" step="1"></label>
         <label class="fu">Coussin à construire au-delà du drawdown ($)<input id="mm" type="number" inputmode="decimal" step="100"></label>
         <label class="fu">Risque en croisière (% du drawdown restant)<input id="fg" type="number" inputmode="decimal" step="0.5"></label>
-        <label>Taille max (en micros, 0 = illimitée)<input id="mx" type="number" inputmode="numeric" step="1"></label>
+        <label>Valeur du tick pour 1 micro ($, MNQ = 0,5 · mini = 10 ×)<input id="tv" type="number" inputmode="decimal" step="0.05"></label>
+        <label>Taille max (en micros, 0 = illimitée · 10 micros = 1 mini)<input id="mx" type="number" inputmode="numeric" step="1"></label>
         <label class="fu">Part du gain du jour retirée tant que la taille max n’est pas atteinte (%)<input id="ws" type="number" inputmode="decimal" step="10"></label>
         <label class="fu">Retrait max par jour ($, 0 = illimité)<input id="wc" type="number" inputmode="decimal" step="500"></label>
         <label class="fu">Part du trader au payout (%)<input id="sp" type="number" inputmode="decimal" step="5"></label>
@@ -220,13 +224,13 @@ button.theme{min-height:44px;min-width:64px}
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)};
-  var CFG=['bs','be','pm','dd','tt','lk','cs','md','gp','mm','fg','gb','rm','mt','ml','rs','rx','rr','r0','r1','sp','mx','ws','wc'];
+  var CFG=['bs','be','pm','dd','tt','lk','cs','md','gp','mm','fg','gb','rm','mt','ml','rs','rx','rr','r0','r1','sp','mx','ws','wc','tv'];
   var STF=['sdd','spro','sd0','st0','sdays','sbest','sbuilt'];
   var PRE={
-    sig:{n:'Signature',dd:500,tt:1000,tr:0,lk:0,cs:0,md:1,gp:0,mm:1500,fg:10,gb:10,rm:50,sp:80,mx:0,ws:100,wc:0},
-    rap:{n:'Rapide EOD 50K',dd:2000,tt:3000,tr:1,lk:100,cs:30,md:4,gp:30,mm:1000,fg:10,gb:10,rm:100,sp:90,mx:30,ws:50,wc:10000}
+    sig:{n:'Signature',dd:500,tt:1000,tr:0,lk:0,cs:0,md:1,gp:0,mm:1500,fg:10,gb:10,rm:50,sp:80,mx:0,ws:100,wc:0,tv:0.5},
+    rap:{n:'Rapide EOD 50K',dd:2000,tt:3000,tr:1,lk:100,cs:30,md:4,gp:30,mm:1000,fg:10,gb:10,rm:100,sp:90,mx:30,ws:50,wc:10000,tv:0.5}
   };
-  var curRed=false,pauseUntil=0,acct='sig',phase='eval',cfgs={},mem={},S=blank(),curR=0,curGain=0,prevOk=null;
+  var ctype='micro',curRed=false,pauseUntil=0,acct='sig',phase='eval',cfgs={},mem={},S=blank(),curR=0,curGain=0,prevOk=null;
   // État du compte : en mémoire seulement (perdu au rechargement), saisi avant chaque séance.
   function blank(){return {ok:false,known:false,P:0,F:0,d:0,t0:0,days0:0,best0:0,built:false,hist:[],hr:[],log:[],armed:false,nv:0,nc:0,at:''}}
   function fmt(n){return Math.round(n).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g,' ').replace('-','−')+' $'}
@@ -236,7 +240,7 @@ button.theme{min-height:44px;min-width:64px}
   function val(id,def,min){var v=num(id);return (isNaN(v)||v<min)?def:v}
   function key(){return acct+'_'+phase}
   function preset(a,ph){var p=PRE[a],o={tr:p.tr,bs:'15:20',be:'15:45',pm:15,mt:0,ml:2,rs:1.8,rx:10,rr:2.5,r0:20,r1:30};
-    ['dd','tt','lk','cs','md','gp','mm','fg','gb','rm','sp','mx','ws','wc'].forEach(function(i){o[i]=p[i]});
+    ['dd','tt','lk','cs','md','gp','mm','fg','gb','rm','sp','mx','ws','wc','tv'].forEach(function(i){o[i]=p[i]});
     if(ph==='fund'){o.cs=0;o.md=1;o.gp=0}return o}
   function readCfg(){var o={tr:$('tr').checked?1:0};CFG.forEach(function(i){o[i]=$(i).value});return o}
   function writeCfg(o){var p=preset(acct,phase);CFG.forEach(function(i){$(i).value=(o[i]===undefined||o[i]===null)?p[i]:o[i]});$('tr').checked=o.tr===undefined?!!p.tr:!!+o.tr}
@@ -259,11 +263,13 @@ button.theme{min-height:44px;min-width:64px}
   function wdOf(c,C2,dg){var ex=C2-(c.D+c.M);if(ex<=0)return 0;var w;
     if(c.ws>=1)w=ex;else{var top=Math.max(0,C2-(c.D+cushMax(c)));w=top+c.ws*Math.max(0,dg-top)}
     w=Math.min(w,ex);if(c.wc>0)w=Math.min(w,c.wc);return Math.max(0,Math.floor(w))}
+  // Taille lisible : minis (10 micros) + micros restants
+  function sizeTxt(n){var mi=Math.floor(n/10),mc=n%10,a=[];if(mi)a.push(mi+' mini'+(mi>1?'s':''));if(mc)a.push(mc+' micro'+(mc>1?'s':''));return a.join(' + ')+(mi?' <span class="mute">('+n+' micros)</span>':'')}
   function lossRun(){var c=0;for(var i=S.hist.length-1;i>=0;i--){if(S.hist[i]<0)c++;else break}return c}
   function hm(id,def){var m=/^(\d{1,2}):(\d{2})/.exec($(id).value||'');return m?(+m[1]*60+ +m[2]):def}
   function hhmm(n){var h=Math.floor(n/60),m=Math.round(n%60);return ('0'+h).slice(-2)+':'+('0'+m).slice(-2)}
   function nowParis(){var p=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),o={};p.forEach(function(x){o[x.type]=+x.value});return (o.hour%24)*60+o.minute+o.second/60}
-  function cfg(){return {pm:Math.round(val('pm',15,1)),bs:hm('bs',920),be:hm('be',945),D:val('dd',500,1),T:val('tt',1000,1),tr:$('tr').checked,L:val('lk',0,0),cs:val('cs',0,0),md:Math.round(val('md',1,1)),gp:val('gp',25,1),M:val('mm',0,0),g:val('fg',5,0.5)/100,gb:val('gb',PRE[acct].gb,0.5)/100,rm:val('rm',50,1),mt:(function(){var v=val('mt',6,0);return v<1?Infinity:Math.round(v)})(),ml:Math.round(val('ml',2,1)),rs:val('rs',1.8,0.1),rx:Math.min(50,val('rx',10,5))/100,r0:Math.min(50,val('r0',20,1))/100,r1:Math.min(50,val('r1',30,1))/100,rr:val('rr',2.5,0.01),sp:Math.min(100,val('sp',PRE[acct].sp,0))/100,mx:Math.round(val('mx',0,0)),ws:Math.min(100,val('ws',100,0))/100,wc:val('wc',0,0)}}
+  function cfg(){return {pm:Math.round(val('pm',15,1)),bs:hm('bs',920),be:hm('be',945),D:val('dd',500,1),T:val('tt',1000,1),tr:$('tr').checked,L:val('lk',0,0),cs:val('cs',0,0),md:Math.round(val('md',1,1)),gp:val('gp',25,1),M:val('mm',0,0),g:val('fg',5,0.5)/100,gb:val('gb',PRE[acct].gb,0.5)/100,rm:val('rm',50,1),mt:(function(){var v=val('mt',6,0);return v<1?Infinity:Math.round(v)})(),ml:Math.round(val('ml',2,1)),rs:val('rs',1.8,0.1),rx:Math.min(50,val('rx',10,5))/100,r0:Math.min(50,val('r0',20,1))/100,r1:Math.min(50,val('r1',30,1))/100,rr:val('rr',2.5,0.01),sp:Math.min(100,val('sp',PRE[acct].sp,0))/100,mx:Math.round(val('mx',0,0)),ws:Math.min(100,val('ws',100,0))/100,wc:val('wc',0,0),tv:val('tv',0.5,0.01)}}
 
   // Lecture et contrôle des montants saisis
   function readState(c){
@@ -318,7 +324,16 @@ button.theme{min-height:44px;min-width:64px}
     R=tiny?Math.max(5,Math.floor(R/5)*5):Math.max(1,Math.round(R/5)*5);R=Math.min(R,Math.max(1,Math.floor(C)));
     var rv=num('rreal');
     if(!isNaN(rv)&&rv>0)R=Math.min(rv,Math.max(1,Math.floor(C)));
-    curR=R;curRed=red&&isNaN(rv);curGain=Math.round(R*c.rr);
+    curR=R;curRed=red&&isNaN(rv);
+    // Taille en micros à partir du stop technique : on empile des micros sans dépasser le risque proposé
+    var spt=num('spt'),nmic=-1,mic1=0;
+    var mini=ctype==='mini',unit=mini?10:1,cn=mini?'mini':'micro',nAlt=-1,altR=0;
+    if(isNaN(rv)&&!isNaN(spt)&&spt>0){
+      var tk=Math.round(spt),lim=c.mx>0?Math.floor(c.mx/unit):Infinity;
+      mic1=tk*c.tv*unit;nmic=Math.min(Math.floor((R+0.01)/mic1),lim);if(nmic>=1)curR=Math.round(nmic*mic1*100)/100;
+      var u2=mini?1:10,lim2=c.mx>0?Math.floor(c.mx/u2):Infinity;nAlt=Math.min(Math.floor((R+0.01)/(tk*c.tv*u2)),lim2);altR=nAlt*tk*c.tv*u2}
+    var stopTooWide=nmic===0;
+    curGain=Math.round(curR*c.rr);
     var gr=num('greal');if(!isNaN(gr)&&gr>0)curGain=Math.round(gr);
     var nl=Math.floor(C/Math.max(1,R));
     var l20=(S.log||[]).slice(-20),w20=l20.reduce(function(a,x){return a+x},0),alert20=l20.length>=20&&w20<11;
@@ -354,10 +369,13 @@ button.theme{min-height:44px;min-width:64px}
     var armed=!!S.armed&&!over;
     var pRem=pauseUntil-Date.now(),inPause=pRem>0,nowM=nowParis(),inWin=c.bs<c.be&&nowM>=c.bs&&nowM<c.be,minsLeft=Math.max(1,Math.ceil(c.be-nowM));
     var show=!over;
-    $('rreal').style.visibility=$('greal').style.visibility=show?'':'hidden';$('R').textContent=show?fmt(R):'— $';$('loss').textContent=show?'−'+fmt(R):'—';$('gain').textContent=show?fmtS(curGain):'—';
+    $('rreal').style.visibility=$('greal').style.visibility=show?'':'hidden';$('R').textContent=show?fmt(R):'— $';$('loss').textContent=show?'−'+fmt(curR):'—';$('gain').textContent=show?fmtS(curGain):'—';
     $('tn').textContent='(trade '+(nt+1)+(isFinite(c.mt)?' sur '+c.mt:'')+')';
     $('grow').style.display=(isEval&&c.cs>0)?'':'none';
-    $('bw').textContent='Gagné '+fmtS(curGain);$('bl').textContent='Perdu −'+fmt(R);
+    $('bw').textContent='Gagné '+fmtS(curGain);$('bl').textContent='Perdu −'+fmt(curR);
+    var cnt=function(n,nm){return n+' '+nm+(n>1?'s':'')},an=mini?'micro':'mini';
+    $('mic').innerHTML=nmic>=1?(cnt(nmic,cn)+' <span class="mute">= risque réel '+fmt(curR)+'</span>'+(nAlt>=1?'<div class="mute">En '+an+' : '+cnt(nAlt,an)+' = '+fmt(altR)+'</div>':'<div class="mute">En '+an+' : stop trop large</div>')):(stopTooWide?'<span class="loss">Stop trop large en '+cn+' : 1 '+cn+' = '+fmt(mic1)+' > '+fmt(R)+'</span>'+(nAlt>=1?'<div class="mute">En '+an+' : '+cnt(nAlt,an)+' = '+fmt(altR)+'</div>':' · passe'):'');
+    $('cmi').className='tab'+(mini?'':' on');$('cmn').className='tab'+(mini?' on':'');
     var h=$('hist');h.innerHTML='';
     if(S.t0>0){var s0=document.createElement('span');s0.className='chip';s0.textContent=S.t0+' avant';h.appendChild(s0)}
     S.hist.forEach(function(x){var s=document.createElement('span');s.className='chip '+(x>0?'w':'l');s.textContent=fmtS(x);h.appendChild(s)});
@@ -399,7 +417,7 @@ button.theme{min-height:44px;min-width:64px}
     else if(inPause){var ps=Math.ceil(pRem/1000);cls='no';t='PAUSE '+Math.floor(ps/60)+':'+('0'+(ps%60)).slice(-2)+'<br>VERROUILLE TON COMPTE';s=c.ml+' pertes d’affilée. Sur ta plateforme de trading, clique sur le verrouillage du compte pour '+c.pm+' min, sans réfléchir. Puis éloigne-toi de l’écran.'}
     else if(!S.ok){cls='no';t='SAISIS TON COMPTE';s='Recopie le drawdown restant et le gain cumulé affichés par ta prop firm, puis valide'}
     else if(inWin){cls='no';t='HORS FENÊTRE : NE TRADE PAS';s='Open US · clôture ou protège ta position · reprise à '+hhmm(c.be)+' (dans '+minsLeft+' min)'}
-    else if(tiny&&!armed){cls='no';t='ZONE CRITIQUE : 1 MICRO';s='Il reste '+fmt(C)+' de drawdown : risque plafonné à 20 % ('+fmt(R)+'), soit 1 micro MNQ avec un stop de '+Math.floor(R/2)+' points max. Sinon, arrête la journée.'}
+    else if(tiny&&!armed){cls='no';t='ZONE CRITIQUE';s='Il reste '+fmt(C)+' de drawdown : risque plafonné à 20 % ('+fmt(R)+'). Seuls les setups dont le stop tient dans '+Math.floor(R/c.tv)+' ticks avec 1 micro passent.'}
     else if(passed){cls='go';t='OBJECTIF ATTEINT';s=(c.cs>0||c.md>1)?'Clôture la journée pour valider':'Tu t’arrêtes'}
     else if(alert20){cls='no';t='STATS DÉGRADÉES';s=w20+' gagnants sur les 20 derniers trades (moins de 55 %) : pause et analyse avant de continuer'}
     else if(isEval&&total>=c.T&&!daysOk){cls='mid';t='PROFIT OK, JOURS MANQUANTS';s=nt?'Clôture la journée, reprends demain (min '+c.md+' jours)':'Un seul trade au risque minimal ('+fmt(c.rm)+') pour valider ce jour'}
@@ -411,7 +429,7 @@ button.theme{min-height:44px;min-width:64px}
     else if(c.rr<1.25){cls='no';t='PASSE';s=rv2}
     else if(c.rr<1.5){cls='mid';t='TOLÉRANCE';s=rv2}
     else if(!armed){cls='mid';t='EN ATTENTE DU SETUP';s='Risque prêt : '+fmt(R)+' · patiente, valide seulement quand le setup est complet'}
-    else{cls='go';t='GO';s='Setup validé : stop et cible AVANT l’entrée, risque '+fmt(R)+(tiny?' (1 micro, stop '+Math.floor(R/2)+' points max)':'')}
+    else{cls='go';t='GO';s='Setup validé : stop et cible AVANT l’entrée, risque '+fmt(R)+(nmic>=1?' · '+nmic+' '+cn+(nmic>1?'s':''):'')}
     var b=$('banner');b.className=cls;b.innerHTML=t+'<small>'+s+'</small>';
 
     var L=['<li>'+c.ml+' pertes d’affilée : verrouille le compte de trading sur la plateforme pendant '+c.pm+' min, puis éloigne-toi de l’écran.</li>',(isFinite(c.mt)?'<li>'+c.mt+' trades maximum par jour.</li>':'<li>Pas de limite de trades par jour.</li>'),'<li>Aucun trade de '+hhmm(c.bs)+' à '+hhmm(c.be)+' (Open US).</li>','<li>Stop et cible posés avant l’entrée.</li>','<li>Jamais de taille plus grande après une perte.</li>'];
@@ -421,8 +439,8 @@ button.theme{min-height:44px;min-width:64px}
 
     var blocked=c.rr<1.25;
     $('gate').style.display=over?'none':'';
-    $('gok').style.display=armed?'none':'';$('gok').disabled=blocked||inWin||inPause;
-    $('gok').textContent=inPause?'Pause en cours : pas d’entrée':inWin?'Hors fenêtre : pas d’entrée avant '+hhmm(c.be):(blocked?'RR trop bas : pas d’entrée':'✓ Setup complet et valide');
+    $('gok').style.display=armed?'none':'';$('gok').disabled=blocked||inWin||inPause||stopTooWide;
+    $('gok').textContent=inPause?'Pause en cours : pas d’entrée':inWin?'Hors fenêtre : pas d’entrée avant '+hhmm(c.be):(blocked?'RR trop bas : pas d’entrée':(stopTooWide?'Stop trop large pour le risque : pas d’entrée':'✓ Setup complet et valide'));
     $('gno').style.display=armed?'':'none';
     $('gst').textContent=armed?('Validé à '+S.at+' : pose stop et cible avant d’entrer, risque '+fmt(R)):('Séance : '+S.nv+' validés · '+S.nc+' annulés (patience)');
     persist();
@@ -446,8 +464,8 @@ button.theme{min-height:44px;min-width:64px}
   });
   STF.forEach(function(id){var f=function(){S.ok=false;S.armed=false;render()};$(id).addEventListener('input',f);$(id).addEventListener('change',f)});
 
-  $('bw').addEventListener('click',function(){S.d+=curGain;S.hist.push(curGain);S.armed=false;S.log.push(1);$('rreal').value='';$('greal').value='';fillFields();render()});
-  $('bl').addEventListener('click',function(){S.d-=curR;S.hist.push(-curR);S.hr[S.hist.length-1]=curRed;S.armed=false;S.log.push(0);if(lossRun()>=cfg().ml)pauseUntil=Date.now()+cfg().pm*60000;$('rreal').value='';$('greal').value='';fillFields();render()});
+  $('bw').addEventListener('click',function(){S.d+=curGain;S.hist.push(curGain);S.armed=false;S.log.push(1);$('spt').value='';$('rreal').value='';$('greal').value='';fillFields();render()});
+  $('bl').addEventListener('click',function(){S.d-=curR;S.hist.push(-curR);S.hr[S.hist.length-1]=curRed;S.armed=false;S.log.push(0);$('spt').value='';if(lossRun()>=cfg().ml)pauseUntil=Date.now()+cfg().pm*60000;$('rreal').value='';$('greal').value='';fillFields();render()});
   $('undo').addEventListener('click',function(){if(S.hist.length){var u=S.hist.pop();S.hr.length=S.hist.length;S.d-=u;if(S.log.length)S.log.pop();if(u<0)pauseUntil=0;fillFields();render()}});
   $('fclose').addEventListener('click',function(){
     if(!S.ok)return;var c=cfg(),nt=S.t0+S.hist.length;
@@ -458,6 +476,8 @@ button.theme{min-height:44px;min-width:64px}
     S.d=0;S.t0=0;S.hist=[];S.hr=[];S.armed=false;S.nv=0;S.nc=0;$('rreal').value='';$('greal').value='';$('gday').value='';
     fillFields();render();
   });
+  $('cmi').addEventListener('click',function(){ctype='micro';try{localStorage.setItem('plan17ct',ctype)}catch(e){}render()});
+  $('cmn').addEventListener('click',function(){ctype='mini';try{localStorage.setItem('plan17ct',ctype)}catch(e){}render()});
   $('adjok').addEventListener('click',function(){
     var v=num('adj');if(!S.ok||isNaN(v))return;var C=S.P+S.d-S.F,dl=v-C;
     S.d+=dl;$('adjst').textContent='Drawdown ajusté de '+fmtS(dl)+' (imputé au gain du jour).';fillFields();render();
@@ -467,7 +487,7 @@ button.theme{min-height:44px;min-width:64px}
     $('spro').value=r2(S.P+S.d+dl);$('sd0').value=r2(S.d+dl);render()});
   $('gok').addEventListener('click',function(){var t=new Date(),z=function(n){return ('0'+n).slice(-2)};S.armed=true;S.nv++;S.at=z(t.getHours())+':'+z(t.getMinutes())+':'+z(t.getSeconds());render()});
   $('gno').addEventListener('click',function(){S.armed=false;S.nc++;S.nv=Math.max(0,S.nv-1);render()});
-  CFG.concat(['gday','rreal','greal','tr']).forEach(function(id){$(id).addEventListener('input',render);$(id).addEventListener('change',render)});
+  CFG.concat(['gday','rreal','greal','tr','spt']).forEach(function(id){$(id).addEventListener('input',render);$(id).addEventListener('change',render)});
   $('theme').addEventListener('click',function(){
     var r=document.documentElement,dark=r.getAttribute('data-theme')==='dark'||(!r.getAttribute('data-theme')&&window.matchMedia('(prefers-color-scheme: dark)').matches);
     r.setAttribute('data-theme',dark?'light':'dark');
@@ -484,9 +504,10 @@ button.theme{min-height:44px;min-width:64px}
   try{var rf=cfgs.rap_fund;if(rf){if(String(rf.fg)==='5')rf.fg='10';if(String(rf.gb)==='5')rf.gb='10'}}catch(e){}
   try{var rf2=cfgs.rap_fund;if(rf2&&String(rf2.mm)==='4000')rf2.mm='1000'}catch(e){}
   ['rap_eval','rap_fund'].forEach(function(k){try{var x=cfgs[k];if(x&&String(x.rm)==='200')x.rm='100'}catch(e){}});
+  try{if(localStorage.getItem('plan17ct')==='mini')ctype='mini'}catch(e){}
   if(!PRE[acct])acct='sig';if(phase!=='eval'&&phase!=='fund')phase='eval';
   load();render();
-  var VERSION='v31',BUILD='29/11/2026';
+  var VERSION='v34',BUILD='29/11/2026';
   $('ver').textContent='Tiens le Cap · version '+VERSION+' · '+BUILD;
   document.title='Tiens le Cap · '+VERSION;
   var de=document.documentElement,fsBtn=$('fs'),fsNote=$('fsnote');
