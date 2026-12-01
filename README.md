@@ -4,13 +4,13 @@
 
 Outil de gestion du risque pour les comptes de prop firm, en phase d'**évaluation** comme en phase **financée**. Il calcule le risque à prendre sur chaque trade, surveille le drawdown et applique tes règles de discipline : fenêtre de l'Open US, pertes d'affilée, nombre de trades et objectif du jour.
 
-Version actuelle : **v35** (29/11/2026)
+Version actuelle : **v39** (29/11/2026)
 
 ---
 
 ## Installation
 
-L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v35.html`.
+L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v39.html`.
 
 - **Ordinateur** : ouvre le fichier dans ton navigateur.
 - **iPhone** : ouvre le fichier dans Safari, puis Partager → « Sur l'écran d'accueil ». L'icône créée lance l'outil en plein écran, sans la barre de Safari.
@@ -89,14 +89,18 @@ Le réglage **Risque minimal par trade ($)** est le plus petit risque que l'outi
 
 ---
 
-## Coussin progressif et taille max (financé Rapide)
+## Coussin et taille max en financé
 
-- **Coussin minimum : 1 000 $.** Les payouts commencent dès que le drawdown restant dépasse 3 000 $.
-- **Au-delà, la moitié du gain du jour se retire** chaque soir. L'autre moitié reste sur le compte et fait grossir le drawdown restant, donc la taille de position (10 % du drawdown restant).
-- **Taille max : 30 micros (3 minis).** Avec un risque minimal de 100 $ par micro, elle est atteinte à 30 000 $ de drawdown restant (3 000 $ de risque par trade). Au-delà, **tout l'excédent se retire**.
-- **Retrait max : 10 000 $ par jour.**
-- Une journée perdante ne déclenche aucun retrait.
-- Sur Signature, le comportement ne change pas : tout l'excédent au-delà du coussin se retire, sans taille max (réglages modifiables).
+**Rapide 50K EOD (règles réelles)**
+- **Pas de limite de perte du jour**, drawdown suiveur à la clôture de 2 000 $ (verrouillé à +100 $), buffer de 2 100 $.
+- **Coussin minimum de 1 000 $**, puis **coussin progressif** : 50 % du gain du jour se retire, le reste fait grossir la taille jusqu'à **3 contrats (30 micros)**, soit 3 000 $ de risque par trade vers 30 000 $ de drawdown restant. Au-delà, tout l'excédent se retire.
+- **Payout minimum de 500 $**, payouts quotidiens, partage de 90 %, retrait max de 10 000 $ par jour.
+
+**Signature 10K (règles réelles)**
+- **Coussin minimum de 1 000 $**, puis **coussin progressif** : 50 % du gain du jour se retire, le reste fait grossir la taille jusqu'à **10 micros** (vers 5 000 $ de drawdown restant). Au-delà, tout l'excédent se retire.
+- **Payout minimum de 250 $**, partage de 80 %, pas de limite de perte du jour.
+
+Sous le payout minimum, rien n'est retiré le soir et la somme reste dans le coussin.
 
 ---
 
@@ -110,6 +114,33 @@ Il n'y a aucune synchronisation entre appareils.
 ---
 
 ## Changelog
+
+### v39 (01/12/2026)
+- Correction : le plan Rapide 50K EOD utilisé **n'a pas de limite de perte du jour**. La limite est remise à 0 (le réglage reste disponible pour un autre plan).
+- Financé Rapide : retour au **coussin progressif** (coussin minimum de 1 000 $, 50 % du gain du jour retiré, taille jusqu'à 30 micros), avec le **payout minimum de 500 $**.
+- Pourquoi : en simulation sur 120 jours sans limite du jour (50 % de trades gagnants), environ 160 000 $ retirés avec un premier payout vers le jour 17, contre environ 73 000 $ (jour 24) avec un coussin fixe de 5 000 $ et 117 000 $ (jour 28) avec 10 000 $.
+- Réglages déjà enregistrés mis à jour automatiquement.
+
+### v38 (01/12/2026)
+- Rapide 50K EOD : intégration des règles réelles du compte.
+  - Nouvelle **limite de perte du jour (1 000 $)**, en évaluation comme en financé. Le risque proposé ne dépasse jamais ce qu'il reste de la limite du jour, et un bandeau s'affiche quand la limite est atteinte.
+  - **Payout minimum de 500 $**.
+  - **Coussin fixe de 5 000 $**, tout l'excédent retiré, au lieu du coussin progressif. Avec la limite du jour, le risque par trade plafonne à 1 000 $ : grossir le coussin au-delà ne sert plus à rien. Avec le payout minimum de 500 $, retirer seulement la moitié du gain du jour bloquerait la plupart des retraits.
+- Signature : le plafond de retrait de 5 000 $ par jour est retiré. Le « daily profit cap » de 5 000 $ est un plafond de gain de trading, pas de retrait.
+- Pourquoi 5 000 $ : en simulation sur 120 jours (50 % de trades gagnants, 3 trades par jour), environ 65 000 $ retirés avec un premier payout vers le jour 23, contre environ 35 000 $ (jour 15) avec 1 000 $ de coussin et 52 000 $ (jour 20) avec 3 000 $. Au-delà de 5 000 $, le gain devient faible. Aucun compte perdu grâce à la limite du jour.
+- Réglages déjà enregistrés mis à jour automatiquement.
+
+### v37 (01/12/2026)
+- Signature 10K : intégration des règles réelles du compte, avec une **position max de 10 micros** (évaluation et financé), un **payout minimum de 250 $**, un plafond de gain de **5 000 $ par jour** en financé et un partage de 80 %.
+- Financé Signature : **coussin minimum de 1 000 $**, puis **coussin progressif** (50 % du gain du jour retiré, le reste fait grossir la taille jusqu'à 10 micros). Au-delà de la taille max, tout l'excédent se retire.
+- Nouveau réglage **Retrait minimum ($)** : sous ce montant, rien n'est retiré le soir et la somme reste dans le coussin (250 $ sur Signature, aucun sur Rapide).
+- Le calcul de taille avec le stop en ticks respecte la limite de 10 micros sur Signature.
+- Pourquoi : en simulation sur 120 jours (50 % de trades gagnants), les retraits passent d'environ 23 000 $ à 42 000 $, avec le même premier payout (jour 15) et le même risque de perte (0,1 %).
+- Les réglages déjà enregistrés sont mis à jour automatiquement.
+
+### v36 (01/12/2026)
+- Évaluation Rapide : le **risque max passe de 10 % à 15 % du drawdown restant**, soit 300 $ au lieu de 200 $ avec 2 000 $ de drawdown. Les réglages déjà enregistrés à 10 % sont mis à jour automatiquement.
+- Pourquoi : en simulation (objectif 900 $ par jour, 6 trades max par jour, gain moyen 1,8 R), l'évaluation se valide en 7 jours médians au lieu de 8 à 50 % de trades gagnants, et en 9 au lieu de 12 à 45 %. Le taux de réussite reste à 97–100 %. À 20 %, le gain de temps devient faible (6 jours) pour plus d'échecs quand les stats baissent.
 
 ### v35 (01/12/2026)
 - Évaluation Signature : le **risque une fois en gain passe de 30 % à 20 % du drawdown restant**. Les réglages déjà enregistrés à 30 % sont mis à jour automatiquement.

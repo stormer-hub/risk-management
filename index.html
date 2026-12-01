@@ -196,9 +196,11 @@ button.theme{min-height:44px;min-width:64px}
         <label class="fu">Coussin à construire au-delà du drawdown ($)<input id="mm" type="number" inputmode="decimal" step="100"></label>
         <label class="fu">Risque en croisière (% du drawdown restant)<input id="fg" type="number" inputmode="decimal" step="0.5"></label>
         <label>Valeur du tick pour 1 micro ($, MNQ = 0,5 · mini = 10 ×)<input id="tv" type="number" inputmode="decimal" step="0.05"></label>
+        <label>Limite de perte du jour ($, 0 = aucune)<input id="dl" type="number" inputmode="decimal" step="100"></label>
         <label>Taille max (en micros, 0 = illimitée · 10 micros = 1 mini)<input id="mx" type="number" inputmode="numeric" step="1"></label>
         <label class="fu">Part du gain du jour retirée tant que la taille max n’est pas atteinte (%)<input id="ws" type="number" inputmode="decimal" step="10"></label>
         <label class="fu">Retrait max par jour ($, 0 = illimité)<input id="wc" type="number" inputmode="decimal" step="500"></label>
+        <label class="fu">Retrait minimum ($, 0 = aucun)<input id="wm" type="number" inputmode="decimal" step="50"></label>
         <label class="fu">Part du trader au payout (%)<input id="sp" type="number" inputmode="decimal" step="5"></label>
         <label class="fu">Risque tant que le coussin se construit (%)<input id="gb" type="number" inputmode="decimal" step="0.5"></label>
         <label>Verrouillage du drawdown (+$)<input id="lk" type="number" inputmode="decimal" step="50"></label>
@@ -224,11 +226,11 @@ button.theme{min-height:44px;min-width:64px}
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)};
-  var CFG=['bs','be','pm','dd','tt','lk','cs','md','gp','mm','fg','gb','rm','mt','ml','rs','rx','rr','r0','r1','sp','mx','ws','wc','tv'];
+  var CFG=['bs','be','pm','dd','tt','lk','cs','md','gp','mm','fg','gb','rm','mt','ml','rs','rx','rr','r0','r1','sp','mx','ws','wc','tv','wm','dl'];
   var STF=['sdd','spro','sd0','st0','sdays','sbest','sbuilt'];
   var PRE={
-    sig:{n:'Signature',dd:500,tt:1000,tr:0,lk:0,cs:0,md:1,gp:0,mm:1500,fg:10,gb:10,rm:50,sp:80,mx:0,ws:100,wc:0,tv:0.5},
-    rap:{n:'Rapide EOD 50K',dd:2000,tt:3000,tr:1,lk:100,cs:30,md:4,gp:30,mm:1000,fg:10,gb:10,rm:100,sp:90,mx:30,ws:50,wc:10000,tv:0.5}
+    sig:{n:'Signature',dd:500,tt:1000,tr:0,lk:0,cs:0,md:1,gp:0,mm:1000,fg:10,gb:10,rm:50,sp:80,mx:10,ws:50,wc:0,tv:0.5,wm:250,dl:0},
+    rap:{n:'Rapide EOD 50K',dd:2000,tt:3000,tr:1,lk:100,cs:30,md:4,gp:30,mm:1000,fg:10,gb:10,rm:100,sp:90,mx:30,ws:50,wc:10000,tv:0.5,wm:500,dl:0}
   };
   var ctype='micro',curRed=false,pauseUntil=0,acct='sig',phase='eval',cfgs={},mem={},S=blank(),curR=0,curGain=0,prevOk=null;
   // État du compte : en mémoire seulement (perdu au rechargement), saisi avant chaque séance.
@@ -239,8 +241,8 @@ button.theme{min-height:44px;min-width:64px}
   function num(id){var s=String($(id).value).trim().replace(',','.');return s===''?NaN:parseFloat(s)}
   function val(id,def,min){var v=num(id);return (isNaN(v)||v<min)?def:v}
   function key(){return acct+'_'+phase}
-  function preset(a,ph){var p=PRE[a],o={tr:p.tr,bs:'15:20',be:'15:45',pm:15,mt:0,ml:2,rs:1.8,rx:10,rr:2.5,r0:20,r1:20};
-    ['dd','tt','lk','cs','md','gp','mm','fg','gb','rm','sp','mx','ws','wc','tv'].forEach(function(i){o[i]=p[i]});
+  function preset(a,ph){var p=PRE[a],o={tr:p.tr,bs:'15:20',be:'15:45',pm:15,mt:0,ml:2,rs:1.8,rx:15,rr:2.5,r0:20,r1:20};
+    ['dd','tt','lk','cs','md','gp','mm','fg','gb','rm','sp','mx','ws','wc','tv','wm','dl'].forEach(function(i){o[i]=p[i]});
     if(ph==='fund'){o.cs=0;o.md=1;o.gp=0}return o}
   function readCfg(){var o={tr:$('tr').checked?1:0};CFG.forEach(function(i){o[i]=$(i).value});return o}
   function writeCfg(o){var p=preset(acct,phase);CFG.forEach(function(i){$(i).value=(o[i]===undefined||o[i]===null)?p[i]:o[i]});$('tr').checked=o.tr===undefined?!!p.tr:!!+o.tr}
@@ -258,9 +260,12 @@ button.theme{min-height:44px;min-width:64px}
     fillFields();prevOk=null;
   }
   // Coussin max : drawdown restant à partir duquel la taille max est atteinte
-  function cushMax(c){return c.mx>0?Math.max(c.M,c.mx*c.rm/c.g-c.D):Infinity}
+  // Risque max par trade : taille max × risque minimal, et jamais plus que la limite de perte du jour
+  function rmaxOf(c){var a=c.mx>0?c.mx*c.rm:Infinity;if(c.dl>0)a=Math.min(a,c.dl);return a}
+  function cushMax(c){var a=rmaxOf(c);return isFinite(a)?Math.max(c.M,a/c.g-c.D):Infinity}
   // Retrait du soir : tout l'excédent si 100 %, sinon une part du gain du jour (le reste grossit le coussin) + tout ce qui dépasse le coussin max
-  function wdOf(c,C2,dg){var ex=C2-(c.D+c.M);if(ex<=0)return 0;var w;
+  function wdOf(c,C2,dg){var w=wdRaw(c,C2,dg);return (c.wm>0&&w<c.wm)?0:w}
+  function wdRaw(c,C2,dg){var ex=C2-(c.D+c.M);if(ex<=0)return 0;var w;
     if(c.ws>=1)w=ex;else{var top=Math.max(0,C2-(c.D+cushMax(c)));w=top+c.ws*Math.max(0,dg-top)}
     w=Math.min(w,ex);if(c.wc>0)w=Math.min(w,c.wc);return Math.max(0,Math.floor(w))}
   // Taille lisible : minis (10 micros) + micros restants
@@ -269,7 +274,7 @@ button.theme{min-height:44px;min-width:64px}
   function hm(id,def){var m=/^(\d{1,2}):(\d{2})/.exec($(id).value||'');return m?(+m[1]*60+ +m[2]):def}
   function hhmm(n){var h=Math.floor(n/60),m=Math.round(n%60);return ('0'+h).slice(-2)+':'+('0'+m).slice(-2)}
   function nowParis(){var p=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),o={};p.forEach(function(x){o[x.type]=+x.value});return (o.hour%24)*60+o.minute+o.second/60}
-  function cfg(){return {pm:Math.round(val('pm',15,1)),bs:hm('bs',920),be:hm('be',945),D:val('dd',500,1),T:val('tt',1000,1),tr:$('tr').checked,L:val('lk',0,0),cs:val('cs',0,0),md:Math.round(val('md',1,1)),gp:val('gp',25,1),M:val('mm',0,0),g:val('fg',5,0.5)/100,gb:val('gb',PRE[acct].gb,0.5)/100,rm:val('rm',50,1),mt:(function(){var v=val('mt',6,0);return v<1?Infinity:Math.round(v)})(),ml:Math.round(val('ml',2,1)),rs:val('rs',1.8,0.1),rx:Math.min(50,val('rx',10,5))/100,r0:Math.min(50,val('r0',20,1))/100,r1:Math.min(50,val('r1',30,1))/100,rr:val('rr',2.5,0.01),sp:Math.min(100,val('sp',PRE[acct].sp,0))/100,mx:Math.round(val('mx',0,0)),ws:Math.min(100,val('ws',100,0))/100,wc:val('wc',0,0),tv:val('tv',0.5,0.01)}}
+  function cfg(){return {pm:Math.round(val('pm',15,1)),bs:hm('bs',920),be:hm('be',945),D:val('dd',500,1),T:val('tt',1000,1),tr:$('tr').checked,L:val('lk',0,0),cs:val('cs',0,0),md:Math.round(val('md',1,1)),gp:val('gp',25,1),M:val('mm',0,0),g:val('fg',5,0.5)/100,gb:val('gb',PRE[acct].gb,0.5)/100,rm:val('rm',50,1),mt:(function(){var v=val('mt',6,0);return v<1?Infinity:Math.round(v)})(),ml:Math.round(val('ml',2,1)),rs:val('rs',1.8,0.1),rx:Math.min(50,val('rx',10,5))/100,r0:Math.min(50,val('r0',20,1))/100,r1:Math.min(50,val('r1',30,1))/100,rr:val('rr',2.5,0.01),sp:Math.min(100,val('sp',PRE[acct].sp,0))/100,mx:Math.round(val('mx',0,0)),ws:Math.min(100,val('ws',100,0))/100,wc:val('wc',0,0),tv:val('tv',0.5,0.01),wm:val('wm',0,0),dl:val('dl',0,0)}}
 
   // Lecture et contrôle des montants saisis
   function readState(c){
@@ -321,7 +326,9 @@ button.theme{min-height:44px;min-width:64px}
     if(c.mx>0)R=Math.min(R,c.mx*c.rm);
     var cap=(isEval&&c.cs<=0?Math.max(0.2,c.r1):0.2)*C,tiny=false;
     if(R>cap){R=cap;tiny=R<c.rm}
-    R=tiny?Math.max(5,Math.floor(R/5)*5):Math.max(1,Math.round(R/5)*5);R=Math.min(R,Math.max(1,Math.floor(C)));
+    R=tiny?Math.max(5,Math.floor(R/5)*5):Math.max(1,Math.round(R/5)*5);
+    var room=c.dl>0?c.dl+Math.min(0,S.d):Infinity,dllHit=room<5;
+    if(R>room)R=Math.max(1,Math.floor(room/5)*5);R=Math.min(R,Math.max(1,Math.floor(C)));
     var rv=num('rreal');
     if(!isNaN(rv)&&rv>0)R=Math.min(rv,Math.max(1,Math.floor(C)));
     curR=R;curRed=red&&isNaN(rv);
@@ -338,7 +345,7 @@ button.theme{min-height:44px;min-width:64px}
     var nl=Math.floor(C/Math.max(1,R));
     var l20=(S.log||[]).slice(-20),w20=l20.reduce(function(a,x){return a+x},0),alert20=l20.length>=20&&w20<11;
     var passed=isEval&&total>=c.T&&consOk&&daysOk;
-    var over=!S.ok||C<=0||nt>=c.mt||(isEval&&c.cs>0&&S.d>=G-3*c.rs)||passed||(isEval&&total>=c.T&&!daysOk&&nt>0)||(isEval&&total>=c.T&&c.cs<=0&&daysOk);
+    var over=!S.ok||dllHit||C<=0||nt>=c.mt||(isEval&&c.cs>0&&S.d>=G-3*c.rs)||passed||(isEval&&total>=c.T&&!daysOk&&nt>0)||(isEval&&total>=c.T&&c.cs<=0&&daysOk);
     var phN=isEval?'évaluation':'financé';
     $('title').textContent='Tiens le Cap · '+PRE[acct].n+' · '+phN;
     $('t1').className='tab'+(isEval?' on':'');$('t2').className='tab'+(isEval?'':' on');
@@ -397,13 +404,14 @@ button.theme{min-height:44px;min-width:64px}
       $('fclose').textContent='Clôturer la journée';
     }else{
       var F2=(c.tr&&F<c.L)?Math.min(Math.max(F,total-c.D),c.L):F,C2=total-F2;
-      wd=wdOf(c,C2,S.d);var Mx=cushMax(c),grow=c.ws<1&&isFinite(Mx)&&C2<c.D+Mx;
+      wd=wdOf(c,C2,S.d);var wraw=wdRaw(c,C2,S.d);var Mx=cushMax(c),grow=c.ws<1&&isFinite(Mx)&&C2<c.D+Mx;
       $('pct').textContent='';
       $('pnlbig').textContent=fmt(C)+' / '+fmt(tgt);
       $('prog').style.width=Math.max(0,Math.min(100,C/tgt*100))+'%';
       pg1=C>=tgt?(grow?'Coussin minimum atteint : '+Math.round(c.ws*100)+' % du gain du jour se retire, le reste fait grossir la taille':'Coussin atteint : l’excédent se retire'):(C>=c.D?'Coussin '+fmt(C-c.D)+' sur '+fmt(c.M)+' · retraits au-delà':'Sous le drawdown initial : '+fmt(c.D-C)+' à reconstruire');
       pg2='Retrait possible ce soir : '+fmt(wd)+' brut → '+fmt(wd*c.sp)+' net pour toi ('+Math.round(c.sp*100)+' %)'+(c.wc>0&&wd>=c.wc?' · plafond de '+fmt(c.wc)+' atteint':'');
-      if(c.mx>0)pg2+=' · taille ≈ '+Math.max(1,Math.round(R/c.rm))+' micros sur '+c.mx+(isFinite(Mx)?(R>=c.mx*c.rm?' (max atteint)':' (max à '+fmt(c.D+Mx)+' de drawdown restant)'):'');
+      if(wd===0&&wraw>0)pg2='Retrait ce soir : 0 $ · '+fmt(wraw)+' possibles, sous le payout minimum de '+fmt(c.wm)+' : ils restent dans le coussin';
+      if(c.mx>0)pg2+=' · taille ≈ '+Math.max(1,Math.round(R/c.rm))+' micros sur '+c.mx+(isFinite(Mx)?(R>=rmaxOf(c)?' (risque max atteint)':' (risque max '+fmt(rmaxOf(c))+' à '+fmt(c.D+Mx)+' de drawdown restant)'):'');
       if(c.tr)pg3=locked?'Drawdown verrouillé':'Verrouillage dans '+fmt(c.L-F)+' de gain à la clôture : pas de retrait avant';
       $('fclose').textContent='Clôturer la journée'+(wd>0?' et retirer '+fmt(wd)+' (net '+fmt(wd*c.sp)+')':'');
     }
@@ -413,7 +421,8 @@ button.theme{min-height:44px;min-width:64px}
     // Bandeau
     var rv2=c.rr<1.25?'RR trop bas : passe':(c.rr<1.5?'RR limite : meilleur setup seulement':'RR net suffisant');
     var cls,t,s;
-    if(S.ok&&C<=0){cls='no';t=isEval?'COMPTE PERDU':'COMPTE LIQUIDÉ';s='Repars sur un nouveau compte, même plan'}
+    if(S.ok&&C>0&&dllHit){cls='no';t='LIMITE DE PERTE DU JOUR ATTEINTE';s='Perte du jour '+fmt(S.d)+' (limite '+fmt(c.dl)+') : la plateforme bloque, reprends demain'}
+    else if(S.ok&&C<=0){cls='no';t=isEval?'COMPTE PERDU':'COMPTE LIQUIDÉ';s='Repars sur un nouveau compte, même plan'}
     else if(inPause){var ps=Math.ceil(pRem/1000);cls='no';t='PAUSE '+Math.floor(ps/60)+':'+('0'+(ps%60)).slice(-2)+'<br>VERROUILLE TON COMPTE';s=c.ml+' pertes d’affilée. Sur ta plateforme de trading, clique sur le verrouillage du compte pour '+c.pm+' min, sans réfléchir. Puis éloigne-toi de l’écran.'}
     else if(!S.ok){cls='no';t='SAISIS TON COMPTE';s='Recopie le drawdown restant et le gain cumulé affichés par ta prop firm, puis valide'}
     else if(inWin){cls='no';t='HORS FENÊTRE : NE TRADE PAS';s='Open US · clôture ou protège ta position · reprise à '+hhmm(c.be)+' (dans '+minsLeft+' min)'}
@@ -500,6 +509,10 @@ button.theme{min-height:44px;min-width:64px}
       if(o&&o.slots){Object.keys(o.slots).forEach(function(k){var i=(o.slots[k]||{}).inp;if(i){delete i.gday;cfgs[k]=i}});acct=o.acct||'sig';phase=o.phase||'eval'}}
   }catch(e){}
   try{var re=cfgs.rap_eval;if(re&&String(re.gp)==='25'){re.gp='30'}}catch(e){}
+  try{['rap_eval','rap_fund'].forEach(function(k){var x=cfgs[k];if(x&&String(x.dl)==='1000')x.dl='0'});var rf4=cfgs.rap_fund;if(rf4){if(String(rf4.mm)==='5000')rf4.mm='1000';if(String(rf4.ws)==='100')rf4.ws='50'}}catch(e){}
+  try{var rf3=cfgs.rap_fund;if(rf3){if(String(rf3.wm)==='0')rf3.wm='500'}var sf4=cfgs.sig_fund;if(sf4&&String(sf4.wc)==='5000')sf4.wc='0'}catch(e){}
+  try{var sf3=cfgs.sig_fund;if(sf3){if(String(sf3.mm)==='1500')sf3.mm='1000';if(String(sf3.ws)==='100')sf3.ws='50';if(false)sf3.wc='0'}['sig_eval','sig_fund'].forEach(function(k){var x=cfgs[k];if(x&&(x.mx===undefined||String(x.mx)==='0'))x.mx='10'})}catch(e){}
+  try{var re2=cfgs.rap_eval;if(re2&&String(re2.rx)==='10')re2.rx='15'}catch(e){}
   try{var se=cfgs.sig_eval;if(se&&String(se.r1)==='30')se.r1='20'}catch(e){}
   try{var sf=cfgs.sig_fund;if(sf){if(String(sf.mm)==='2000')sf.mm='1500';if(String(sf.fg)==='6')sf.fg='10';if(String(sf.gb)==='6')sf.gb='10'}}catch(e){}
   try{var rf=cfgs.rap_fund;if(rf){if(String(rf.fg)==='5')rf.fg='10';if(String(rf.gb)==='5')rf.gb='10'}}catch(e){}
@@ -508,7 +521,7 @@ button.theme{min-height:44px;min-width:64px}
   try{if(localStorage.getItem('plan17ct')==='mini')ctype='mini'}catch(e){}
   if(!PRE[acct])acct='sig';if(phase!=='eval'&&phase!=='fund')phase='eval';
   load();render();
-  var VERSION='v35',BUILD='29/11/2026';
+  var VERSION='v39',BUILD='29/11/2026';
   $('ver').textContent='Tiens le Cap · version '+VERSION+' · '+BUILD;
   document.title='Tiens le Cap · '+VERSION;
   var de=document.documentElement,fsBtn=$('fs'),fsNote=$('fsnote');
