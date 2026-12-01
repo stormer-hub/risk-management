@@ -239,7 +239,7 @@ button.theme{min-height:44px;min-width:64px}
   function num(id){var s=String($(id).value).trim().replace(',','.');return s===''?NaN:parseFloat(s)}
   function val(id,def,min){var v=num(id);return (isNaN(v)||v<min)?def:v}
   function key(){return acct+'_'+phase}
-  function preset(a,ph){var p=PRE[a],o={tr:p.tr,bs:'15:20',be:'15:45',pm:15,mt:0,ml:2,rs:1.8,rx:10,rr:2.5,r0:20,r1:30};
+  function preset(a,ph){var p=PRE[a],o={tr:p.tr,bs:'15:20',be:'15:45',pm:15,mt:0,ml:2,rs:1.8,rx:10,rr:2.5,r0:20,r1:20};
     ['dd','tt','lk','cs','md','gp','mm','fg','gb','rm','sp','mx','ws','wc','tv'].forEach(function(i){o[i]=p[i]});
     if(ph==='fund'){o.cs=0;o.md=1;o.gp=0}return o}
   function readCfg(){var o={tr:$('tr').checked?1:0};CFG.forEach(function(i){o[i]=$(i).value});return o}
@@ -500,6 +500,7 @@ button.theme{min-height:44px;min-width:64px}
       if(o&&o.slots){Object.keys(o.slots).forEach(function(k){var i=(o.slots[k]||{}).inp;if(i){delete i.gday;cfgs[k]=i}});acct=o.acct||'sig';phase=o.phase||'eval'}}
   }catch(e){}
   try{var re=cfgs.rap_eval;if(re&&String(re.gp)==='25'){re.gp='30'}}catch(e){}
+  try{var se=cfgs.sig_eval;if(se&&String(se.r1)==='30')se.r1='20'}catch(e){}
   try{var sf=cfgs.sig_fund;if(sf){if(String(sf.mm)==='2000')sf.mm='1500';if(String(sf.fg)==='6')sf.fg='10';if(String(sf.gb)==='6')sf.gb='10'}}catch(e){}
   try{var rf=cfgs.rap_fund;if(rf){if(String(rf.fg)==='5')rf.fg='10';if(String(rf.gb)==='5')rf.gb='10'}}catch(e){}
   try{var rf2=cfgs.rap_fund;if(rf2&&String(rf2.mm)==='4000')rf2.mm='1000'}catch(e){}
@@ -507,7 +508,7 @@ button.theme{min-height:44px;min-width:64px}
   try{if(localStorage.getItem('plan17ct')==='mini')ctype='mini'}catch(e){}
   if(!PRE[acct])acct='sig';if(phase!=='eval'&&phase!=='fund')phase='eval';
   load();render();
-  var VERSION='v34',BUILD='29/11/2026';
+  var VERSION='v35',BUILD='29/11/2026';
   $('ver').textContent='Tiens le Cap · version '+VERSION+' · '+BUILD;
   document.title='Tiens le Cap · '+VERSION;
   var de=document.documentElement,fsBtn=$('fs'),fsNote=$('fsnote');

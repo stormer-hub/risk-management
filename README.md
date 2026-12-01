@@ -4,13 +4,13 @@
 
 Outil de gestion du risque pour les comptes de prop firm, en phase d'**évaluation** comme en phase **financée**. Il calcule le risque à prendre sur chaque trade, surveille le drawdown et applique tes règles de discipline : fenêtre de l'Open US, pertes d'affilée, nombre de trades et objectif du jour.
 
-Version actuelle : **v34** (29/11/2026)
+Version actuelle : **v35** (29/11/2026)
 
 ---
 
 ## Installation
 
-L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v34.html`.
+L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v35.html`.
 
 - **Ordinateur** : ouvre le fichier dans ton navigateur.
 - **iPhone** : ouvre le fichier dans Safari, puis Partager → « Sur l'écran d'accueil ». L'icône créée lance l'outil en plein écran, sans la barre de Safari.
@@ -110,6 +110,11 @@ Il n'y a aucune synchronisation entre appareils.
 ---
 
 ## Changelog
+
+### v35 (01/12/2026)
+- Évaluation Signature : le **risque une fois en gain passe de 30 % à 20 % du drawdown restant**. Les réglages déjà enregistrés à 30 % sont mis à jour automatiquement.
+- Pourquoi : 30 % dépasse le Kelly complet (environ 22 % pour 50 % de trades gagnants à 1,8 R). En simulation, 20 % divise par 8 les évaluations ratées à 50 % de trades gagnants (0,2 % contre 1,6 %) et par 2,5 à 45 % (4,8 % contre 12,2 %), pour seulement 3 trades de plus en médiane (16 contre 13).
+- Le risque de départ (20 % du drawdown initial, soit 100 $) ne change pas.
 
 ### v34 (01/12/2026)
 - La taille se calcule **entièrement en micros ou entièrement en minis**, au choix (boutons Micro (MNQ) / Mini (NQ) sous le stop). Il n'y a plus de mélange minis + micros. Le choix est mémorisé.
