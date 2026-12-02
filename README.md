@@ -4,13 +4,13 @@
 
 Outil de gestion du risque pour les comptes de prop firm, en phase d'**évaluation** comme en phase **financée**. Il calcule le risque à prendre sur chaque trade, surveille le drawdown et applique tes règles de discipline : fenêtre de l'Open US, pertes d'affilée, nombre de trades et objectif du jour.
 
-Version actuelle : **v39** (29/11/2026)
+Version actuelle : **v40** (02/12/2026)
 
 ---
 
 ## Installation
 
-L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v39.html`.
+L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v40.html`.
 
 - **Ordinateur** : ouvre le fichier dans ton navigateur.
 - **iPhone** : ouvre le fichier dans Safari, puis Partager → « Sur l'écran d'accueil ». L'icône créée lance l'outil en plein écran, sans la barre de Safari.
@@ -104,6 +104,18 @@ Sous le payout minimum, rien n'est retiré le soir et la somme reste dans le cou
 
 ---
 
+## Fiche intégrée (outil autoportant)
+
+En bas de l'outil, **« Fiche des comptes et méthode »** (repliée par défaut) contient :
+- les **règles de chaque compte** (évaluation, financé, payouts), tirées des fiches de la prop firm, avec un comparatif côte à côte ;
+- les **réglages par défaut** de chaque compte et de chaque phase ;
+- la **méthode de calcul** : drawdown statique et suiveur, risque par phase, plafonds, taille en ticks, coussin et retraits, discipline, résultats des simulations, ce qui n'est pas modélisé ;
+- un bouton **« Copier la fiche complète (pour une IA) »**. Colle ce texte, avec le fichier HTML, dans une nouvelle conversation ou chez une autre IA : elle reprend le travail sans que tu aies à tout réexpliquer. Si la copie automatique est bloquée, le texte est affiché dans une zone à sélectionner.
+
+**Ajouter un compte :** une entrée dans `PRE` (réglages) et une dans `RULES` (fiche), dans le code. Le sélecteur de compte, le comparatif et la fiche copiable se mettent à jour tout seuls. La procédure complète est dans la fiche elle-même.
+
+---
+
 ## Données conservées dans le navigateur
 
 - **Conservés** : les réglages de chaque compte et de chaque phase (drawdown initial, objectifs, horaires, pertes d'affilée, etc.), ainsi qu'une pause en cours.
@@ -114,6 +126,12 @@ Il n'y a aucune synchronisation entre appareils.
 ---
 
 ## Changelog
+
+### v40 (02/12/2026)
+- Nouvelle **fiche intégrée** (« Fiche des comptes et méthode ») : règles de chaque compte, comparatif, réglages par défaut, méthode de calcul, procédure pour ajouter un compte, et bouton pour copier la fiche complète à destination d'une IA.
+- Le **sélecteur de compte est généré** à partir des comptes déclarés dans le code : ajouter un compte ne demande plus de toucher au HTML.
+- Correction : après une perte plus petite que le risque proposé (stop serré limité par la taille max), le plafond « jamais plus gros après une perte » ne s'applique plus. Le risque proposé est maintenant le même que tu aies suivi la séance dans l'outil ou ressaisi ton compte (0 écart sur 144 cas testés, avec et sans stop saisi).
+- Ne sont pas modélisés et sont signalés dans la fiche : profit net exigé entre deux payouts (Rapide), buffer requis de 2 100 $, plafond de gain du jour du Signature.
 
 ### v39 (01/12/2026)
 - Correction : le plan Rapide 50K EOD utilisé **n'a pas de limite de perte du jour**. La limite est remise à 0 (le réglage reste disponible pour un autre plan).

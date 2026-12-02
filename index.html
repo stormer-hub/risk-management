@@ -72,6 +72,9 @@ details summary{cursor:pointer;font-weight:600;font-size:15px}
 .acct label.ck{display:flex;align-items:center;gap:8px;grid-column:1/-1}
 .tabs{display:flex;gap:8px;margin-top:10px}.tab{padding:12px;font-size:16px}.tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #spv{display:grid;gap:3px;font-size:14px}
+.tb{width:100%;border-collapse:collapse;font-size:12.5px}.tb td,.tb th{border-top:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}.dw{overflow-x:auto}
+#docB h4{margin:12px 0 4px;font-size:14px}#docB p{margin:4px 0;font-size:13px}
+textarea{width:100%;font:12px/1.35 ui-monospace,Menlo,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px}
 .wn{color:var(--mid);font-size:14px;margin-top:4px}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
 
@@ -219,6 +222,7 @@ button.theme{min-height:44px;min-width:64px}
   </section>
 
   <section class="card"><ul id="rules"></ul></section>
+  <section class="card"><details id="docD"><summary>Fiche des comptes et méthode</summary><div id="docB" style="margin-top:10px"></div></details></section>
   <div class="foot"><button class="theme" id="fs" type="button">Plein écran</button><button class="theme" id="theme" type="button">Thème</button></div>
   <div class="mute" id="fsnote" hidden style="text-align:center"></div>
   <div class="mute" id="ver" style="text-align:center"></div>
@@ -229,8 +233,8 @@ button.theme{min-height:44px;min-width:64px}
   var CFG=['bs','be','pm','dd','tt','lk','cs','md','gp','mm','fg','gb','rm','mt','ml','rs','rx','rr','r0','r1','sp','mx','ws','wc','tv','wm','dl'];
   var STF=['sdd','spro','sd0','st0','sdays','sbest','sbuilt'];
   var PRE={
-    sig:{n:'Signature',dd:500,tt:1000,tr:0,lk:0,cs:0,md:1,gp:0,mm:1000,fg:10,gb:10,rm:50,sp:80,mx:10,ws:50,wc:0,tv:0.5,wm:250,dl:0},
-    rap:{n:'Rapide EOD 50K',dd:2000,tt:3000,tr:1,lk:100,cs:30,md:4,gp:30,mm:1000,fg:10,gb:10,rm:100,sp:90,mx:30,ws:50,wc:10000,tv:0.5,wm:500,dl:0}
+    sig:{n:'Signature',l:'Signature 10K (statique)',dd:500,tt:1000,tr:0,lk:0,cs:0,md:1,gp:0,mm:1000,fg:10,gb:10,rm:50,sp:80,mx:10,ws:50,wc:0,tv:0.5,wm:250,dl:0},
+    rap:{n:'Rapide EOD 50K',l:'Rapide EOD 50K',dd:2000,tt:3000,tr:1,lk:100,cs:30,md:4,gp:30,mm:1000,fg:10,gb:10,rm:100,sp:90,mx:30,ws:50,wc:10000,tv:0.5,wm:500,dl:0}
   };
   var ctype='micro',curRed=false,pauseUntil=0,acct='sig',phase='eval',cfgs={},mem={},S=blank(),curR=0,curGain=0,prevOk=null;
   // État du compte : en mémoire seulement (perdu au rechargement), saisi avant chaque séance.
@@ -331,7 +335,7 @@ button.theme{min-height:44px;min-width:64px}
     if(R>room)R=Math.max(1,Math.floor(room/5)*5);R=Math.min(R,Math.max(1,Math.floor(C)));
     var rv=num('rreal');
     if(!isNaN(rv)&&rv>0)R=Math.min(rv,Math.max(1,Math.floor(C)));
-    curR=R;curRed=red&&isNaN(rv);
+    curR=R;var curRp=R;curRed=red&&isNaN(rv);
     // Taille en micros à partir du stop technique : on empile des micros sans dépasser le risque proposé
     var spt=num('spt'),nmic=-1,mic1=0;
     var mini=ctype==='mini',unit=mini?10:1,cn=mini?'mini':'micro',nAlt=-1,altR=0;
@@ -339,6 +343,7 @@ button.theme{min-height:44px;min-width:64px}
       var tk=Math.round(spt),lim=c.mx>0?Math.floor(c.mx/unit):Infinity;
       mic1=tk*c.tv*unit;nmic=Math.min(Math.floor((R+0.01)/mic1),lim);if(nmic>=1)curR=Math.round(nmic*mic1*100)/100;
       var u2=mini?1:10,lim2=c.mx>0?Math.floor(c.mx/u2):Infinity;nAlt=Math.min(Math.floor((R+0.01)/(tk*c.tv*u2)),lim2);altR=nAlt*tk*c.tv*u2}
+    if(isNaN(rv)&&curR<curRp-0.5)curRed=true;
     var stopTooWide=nmic===0;
     curGain=Math.round(curR*c.rr);
     var gr=num('greal');if(!isNaN(gr)&&gr>0)curGain=Math.round(gr);
@@ -520,8 +525,57 @@ button.theme{min-height:44px;min-width:64px}
   ['rap_eval','rap_fund'].forEach(function(k){try{var x=cfgs[k];if(x&&String(x.rm)==='200')x.rm='100'}catch(e){}});
   try{if(localStorage.getItem('plan17ct')==='mini')ctype='mini'}catch(e){}
   if(!PRE[acct])acct='sig';if(phase!=='eval'&&phase!=='fund')phase='eval';
+  var VERSION='v40',BUILD='02/12/2026';
+  // ===== Fiche intégrée : règles des comptes + méthode (l'outil est autoportant) =====
+  var RULES={
+    sig:{nom:"Signature 10K",src:"fiche prop firm, capture du 01/12/2026",
+      eval:[["Objectif de profit","1 000 $"],["Drawdown max","500 $, statique (ne suit jamais)"],["Limite de perte du jour","aucune"],["Position max","10 micros"],["Consistance","aucune"],["Scaling","non"],["Inactivité","7 jours calendaires"],["Jours minimum","1 (réglage outil)"]],
+      fund:[["Drawdown max","500 $, statique"],["Limite de perte du jour","aucune"],["Position max","10 micros"],["Plafond de gain du jour","5 000 $ (non modélisé, très au-dessus du risque réel)"],["Consistance","aucune"],["Scaling","non"],["Inactivité","7 jours calendaires"]],
+      pay:[["Fréquence","à tout moment"],["Payout minimum","250 $"],["Partage trader","80 %"],["Frais d’activation","0 $"]]},
+    rap:{nom:"Rapide EOD 50K",src:"fiche prop firm, capture du 01/12/2026 (plan sans limite de perte du jour)",
+      eval:[["Objectif de profit","3 000 $"],["Drawdown max","2 000 $, EOD suiveur (verrouillage à +100 $ : réglage outil, à confirmer)"],["Limite de perte du jour","aucune"],["Position max","3 contrats, micro scaling 10:1 (= 30 micros)"],["Consistance","30 % (meilleur jour ≤ 30 % du profit)"],["Scaling","non"],["Inactivité","7 jours calendaires"],["Jours minimum","4 (réglage outil, non visible sur la fiche : à confirmer)"]],
+      fund:[["Drawdown max","2 000 $, EOD suiveur"],["Limite de perte du jour","aucune"],["Position max","3 contrats, micro scaling 10:1 (= 30 micros)"],["Plafond de gain du jour","—"],["Consistance","aucune"],["Scaling","non"],["Inactivité","non visible sur la fiche"]],
+      pay:[["Fréquence","quotidienne, dès le 1er jour tradé"],["Payout minimum","500 $"],["Partage trader","90 %"],["Frais d’activation","0 $"],["Profit net entre deux payouts","500 $ (non modélisé)"],["Buffer requis","2 100 $ (≈ drawdown + 100 $). Le coussin minimum de l’outil (1 000 $) est un choix plus prudent"]]}
+  };
+  var LAB={dd:"Drawdown initial $",tt:"Objectif de profit $",tr:"Drawdown suiveur EOD (1 = oui)",lk:"Verrouillage (+$)",cs:"Consistance max %",md:"Jours minimum",gp:"Gain visé par jour (% objectif)",mm:"Coussin minimum $",fg:"Risque croisière % du drawdown restant",gb:"Risque pendant la construction du coussin %",rm:"Risque minimal par trade $",sp:"Part du trader au payout %",mx:"Taille max (micros)",ws:"Part du gain du jour retirée %",wc:"Retrait max par jour $",tv:"Valeur du tick, 1 micro $",wm:"Retrait minimum $",dl:"Limite de perte du jour $",rx:"Risque max éval (consistance) %",r0:"Risque de départ % du drawdown initial",r1:"Risque une fois en gain %",rs:"Gain réel moyen par trade gagné (R)",ml:"Pertes d’affilée max",pm:"Pause (min)",mt:"Trades max par jour (0 = illimité)",bs:"Interdit dès (Paris)",be:"Reprise à (Paris)"};
+  var KEYS=["dd","tt","tr","lk","cs","md","gp","mm","fg","gb","rm","sp","mx","ws","wc","wm","tv","dl","rx","r0","r1","rs","ml","pm","mt","bs","be"];
+  var METH=[
+   ["Principe","L’outil ne mémorise jamais l’état d’un compte. Avant chaque séance, on recopie ce qu’affiche la prop firm : drawdown restant et gain cumulé depuis l’ouverture, plus si besoin le gain du jour, les trades du jour, les jours déjà tradés, le meilleur jour (consistance) et la case « coussin atteint » (financé). On valide, puis l’outil calcule. Seuls les réglages par compte et par phase, ainsi qu’une pause en cours, sont gardés dans le navigateur (localStorage, clé plan17). Aucune synchronisation entre appareils."],
+   ["Drawdown","Drawdown restant = ce qu’on peut encore perdre avant de perdre le compte. Gain cumulé = P&L total depuis l’ouverture. Statique : drawdown restant = drawdown initial + gain cumulé. Suiveur EOD : le plancher suit le meilleur gain cumulé en clôture de journée (plancher = meilleur gain de clôture − drawdown initial), plafonné par le verrouillage (+100 $ sur Rapide), et ne bouge pas en cours de journée ; drawdown restant = gain cumulé − plancher. Dans le code, le plancher F est exprimé en gain cumulé et déduit de la saisie : F = gain cumulé − drawdown restant. À la clôture : F = min(max(F, gain − drawdown initial), verrouillage)."],
+   ["Risque par trade (évaluation sans consistance, ex. Signature)","Au départ : r0 % du drawdown initial (20 % = 100 $). Une fois en gain : max(départ, r1 % du drawdown restant) (20 %). Près de l’objectif : réduit à reste à gagner ÷ gain réel moyen (1,8 R), sans descendre sous le risque minimal."],
+   ["Risque par trade (évaluation avec consistance, ex. Rapide)","Objectif du jour = gp % de l’objectif (30 % = 900 $, la consistance max ; modifiable dans le champ « Objectif du jour »). Risque = (objectif du jour − gain du jour) ÷ 1,8 R, borné par rx % du drawdown restant (15 %) et par ce qui reste avant le plafond de consistance. L’objectif du jour atteint, on clôture. Le dernier jour, l’objectif devient le reste à gagner. Jours minimum : si le profit est atteint trop tôt, un seul trade au risque minimal valide le jour."],
+   ["Risque par trade (financé)","g % du drawdown restant (10 %, soit environ un demi-Kelly), avec le même pourcentage pendant et après la construction du coussin."],
+   ["Plafonds communs","Risque minimal par trade (1 micro × stop habituel). Jamais plus de 20 % du drawdown restant (bandeau ZONE CRITIQUE quand ce plafond passe sous le risque minimal). Jamais de taille plus grande après une perte à taille normale : le plafond est la dernière perte, sauf si ce trade avait été réduit (fin d’objectif, stop serré, etc.). Taille max × risque minimal. Limite de perte du jour si le plan en a une. Le gain probable = risque × RR du setup ; le gain réel moyen (1,8 R) ne sert qu’à dimensionner le risque."],
+   ["Taille de position","On saisit le stop technique en ticks. Nombre de contrats = partie entière de risque ÷ (ticks × valeur du tick × contrat). Calcul entièrement en micros (0,50 $ le tick) ou en minis (5 $ le tick, 1 mini = 10 micros), jamais mélangé. La taille max (en micros) est respectée. Si 1 contrat dépasse déjà le risque : « stop trop large », entrée bloquée."],
+   ["Financé : coussin et retraits","Coussin minimum M. Excédent = drawdown restant − (drawdown initial + M). Tant que la taille max n’est pas atteinte (coussin max = risque max ÷ g − drawdown initial), on retire ws % du gain du jour et le reste fait grossir le drawdown restant, donc la taille. Une fois la taille max atteinte, tout l’excédent se retire. Retrait minimum (rien sous ce montant, la somme reste), retrait max par jour, net = brut × part du trader. Un retrait diminue le drawdown restant du montant brut. Une journée perdante ne déclenche aucun retrait."],
+   ["Discipline","Setup validé avant le GO, stop et cible posés avant l’entrée. Pertes d’affilée max → pause avec verrouillage du compte sur la plateforme. Fenêtre interdite à l’ouverture US (15:20 à 15:45 Paris). Moins de 11 gagnants sur 20 trades → STATS DÉGRADÉES. Trades max par jour. Objectif atteint → on s’arrête."],
+   ["Calibrage (simulations Monte-Carlo)","Hypothèses : gain réel moyen 1,8 R, 50 % de trades gagnants (45 % et 55 % en test de robustesse), 3 trades par jour, retrait chaque soir. Résultats théoriques, utiles surtout pour comparer les réglages entre eux. Financé : Kelly complet ≈ 22 % à 50 % de gagnants, donc risque de 10 % (demi-Kelly). Évaluation Signature : 20 % au lieu de 30 % divise les échecs par 8 (0,2 % contre 1,6 %) pour 3 trades de plus. Évaluation Rapide : risque max 15 %, validation en 7 jours médians. Rapide : risque minimal 100 $ au lieu de 200 $ (comptes perdus en financé : 5 % → 0,5 %). Financé Rapide sans limite du jour : coussin progressif environ 160 000 $ retirés sur 120 jours (1er payout jour 17) contre environ 73 000 $ avec un coussin fixe de 5 000 $ (jour 24). Financé Signature : coussin 1 000 $ progressif environ 42 000 $ contre 23 000 $."],
+   ["Ajouter un compte","1) Ajouter une entrée dans PRE (réglages par défaut : dd, tt, tr, lk, cs, md, gp, mm, fg, gb, rm, sp, mx, ws, wc, tv, wm, dl) avec un libellé l. 2) Ajouter la fiche dans RULES (mêmes libellés que les comptes existants pour que le comparatif s’aligne). 3) Choisir les réglages par simulation : drawdown statique ou suiveur, objectif, consistance, limite du jour, taille max, payout minimum, partage. 4) Tester : l’outil suivi en séance et le compte ressaisi doivent donner le même risque. Le sélecteur de compte se remplit tout seul."],
+   ["Non modélisé / à confirmer","Plafond de gain du jour Signature, profit net exigé entre deux payouts (Rapide), buffer requis 2 100 $ (coussin de l’outil plus prudent), scaling plan (aucun sur ces plans), frais et commissions (à corriger avec « Ajuster le drawdown »), inactivité de 7 jours. Jours minimum et verrouillage +100 $ du Rapide : réglages de l’outil, à confirmer avec la fiche."]
+  ];
+  function esc(x){return String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+  function setStr(a,ph){var o=preset(a,ph),r=[];KEYS.forEach(function(k){if(o[k]!==undefined&&o[k]!==""&&LAB[k])r.push(LAB[k]+" = "+o[k])});return r.join(" · ")}
+  function secRows(sec){var ks=Object.keys(RULES),labs=[];ks.forEach(function(k){(RULES[k][sec]||[]).forEach(function(r){if(labs.indexOf(r[0])<0)labs.push(r[0])})});
+    return labs.map(function(l){return [l].concat(ks.map(function(k){var f=(RULES[k][sec]||[]).filter(function(r){return r[0]===l})[0];return f?f[1]:"—"}))})}
+  var SECN={eval:"Évaluation",fund:"Financé",pay:"Payouts"};
+  function specText(){var ks=Object.keys(PRE),t=[];
+    t.push("# Tiens le Cap : spécification de l’outil ("+VERSION+")","","Outil HTML mono-fichier de gestion du risque pour comptes de prop firm (futures Nasdaq MNQ/NQ). À donner avec le fichier HTML à une nouvelle session ou à une autre IA pour reprendre le travail sans tout réexpliquer.","");
+    t.push("## Comptes");ks.forEach(function(k){var R=RULES[k];t.push("","### "+(R?R.nom:PRE[k].n)+(R?" (source : "+R.src+")":" (fiche manquante)"));
+      if(R)["eval","fund","pay"].forEach(function(s){t.push("**"+SECN[s]+"**");R[s].forEach(function(r){t.push("- "+r[0]+" : "+r[1])})});
+      t.push("**Réglages par défaut de l’outil**","- Évaluation : "+setStr(k,"eval"),"- Financé : "+setStr(k,"fund"))});
+    t.push("","## Méthode");METH.forEach(function(m){t.push("","### "+m[0],m[1])});
+    t.push("","## Réglages enregistrés dans ce navigateur","```json",JSON.stringify(cfgs),"```");return t.join("\n")}
+  function renderDoc(){var ks=Object.keys(RULES),h="";
+    ["eval","fund","pay"].forEach(function(s){h+="<h4>"+SECN[s]+"</h4><div class=\"dw\"><table class=\"tb\"><tr><th></th>"+ks.map(function(k){return "<th>"+esc(RULES[k].nom)+"</th>"}).join("")+"</tr>"+secRows(s).map(function(r){return "<tr>"+r.map(function(c,i){return "<td"+(i?"":" class=\"mute\"")+">"+esc(c)+"</td>"}).join("")+"</tr>"}).join("")+"</table></div>"});
+    h+="<h4>Réglages par défaut de l’outil</h4>"+Object.keys(PRE).map(function(k){return "<p><b>"+esc(PRE[k].n)+"</b><br>Évaluation : "+esc(setStr(k,"eval"))+"<br>Financé : "+esc(setStr(k,"fund"))+"</p>"}).join("");
+    h+="<h4>Méthode de calcul</h4>"+METH.map(function(m){return "<p><b>"+esc(m[0])+"</b><br>"+esc(m[1])+"</p>"}).join("");
+    h+="<button class=\"s\" id=\"specCp\" type=\"button\" style=\"margin-top:10px;width:100%\">Copier la fiche complète (pour une IA)</button><textarea id=\"specTxt\" rows=\"6\" readonly style=\"margin-top:8px\"></textarea><div class=\"mute\" id=\"specSt\" style=\"font-size:13px\"></div>";
+    $("docB").innerHTML=h;$("specTxt").value=specText();
+    $("specCp").addEventListener("click",function(){var t=specText();$("specTxt").value=t;var ok=function(){$("specSt").textContent="Fiche copiée. Colle-la dans la nouvelle conversation, avec le fichier HTML."},ko=function(){$("specTxt").focus();$("specTxt").select();$("specSt").textContent="Sélectionne le texte ci-dessus et copie-le (Ctrl/Cmd + C)."};
+      try{navigator.clipboard.writeText(t).then(ok,ko)}catch(e){ko()}})}
+  $("docD").addEventListener("toggle",function(){if($("docD").open)renderDoc()});
+  $("acct").innerHTML=Object.keys(PRE).map(function(k){return "<option value=\""+k+"\">"+esc(PRE[k].l||PRE[k].n)+"</option>"}).join("");
   load();render();
-  var VERSION='v39',BUILD='29/11/2026';
   $('ver').textContent='Tiens le Cap · version '+VERSION+' · '+BUILD;
   document.title='Tiens le Cap · '+VERSION;
   var de=document.documentElement,fsBtn=$('fs'),fsNote=$('fsnote');
