@@ -234,7 +234,8 @@ button.theme{min-height:44px;min-width:64px}
   var STF=['sdd','spro','sd0','st0','sdays','sbest','sbuilt'];
   var PRE={
     sig:{n:'Signature',l:'Signature 10K (statique)',dd:500,tt:1000,tr:0,lk:0,cs:0,md:1,gp:0,mm:1000,fg:10,gb:10,rm:50,sp:80,mx:10,ws:50,wc:0,tv:0.5,wm:250,dl:0},
-    rap:{n:'Rapide EOD 50K',l:'Rapide EOD 50K',dd:2000,tt:3000,tr:1,lk:100,cs:30,md:4,gp:30,mm:1000,fg:10,gb:10,rm:100,sp:90,mx:30,ws:50,wc:10000,tv:0.5,wm:500,dl:0}
+    rap:{n:'Rapide EOD 50K',l:'Rapide EOD 50K',dd:2000,tt:3000,tr:1,lk:100,cs:30,md:4,gp:30,mm:1000,fg:10,gb:10,rm:100,sp:90,mx:30,ws:50,wc:10000,tv:0.5,wm:500,dl:0},
+    r25:{n:'Rapide EOD 25K',l:'Rapide EOD 25K',dd:1000,tt:1500,tr:1,lk:100,cs:30,md:4,gp:30,mm:500,fg:10,gb:10,rm:50,sp:90,mx:20,ws:50,wc:5000,tv:0.5,wm:500,dl:0}
   };
   var ctype='micro',curRed=false,pauseUntil=0,acct='sig',phase='eval',cfgs={},mem={},S=blank(),curR=0,curGain=0,prevOk=null;
   // État du compte : en mémoire seulement (perdu au rechargement), saisi avant chaque séance.
@@ -525,7 +526,7 @@ button.theme{min-height:44px;min-width:64px}
   ['rap_eval','rap_fund'].forEach(function(k){try{var x=cfgs[k];if(x&&String(x.rm)==='200')x.rm='100'}catch(e){}});
   try{if(localStorage.getItem('plan17ct')==='mini')ctype='mini'}catch(e){}
   if(!PRE[acct])acct='sig';if(phase!=='eval'&&phase!=='fund')phase='eval';
-  var VERSION='v40',BUILD='02/12/2026';
+  var VERSION='v41',BUILD='03/12/2026';
   // ===== Fiche intégrée : règles des comptes + méthode (l'outil est autoportant) =====
   var RULES={
     sig:{nom:"Signature 10K",src:"fiche prop firm, capture du 01/12/2026",
@@ -535,7 +536,11 @@ button.theme{min-height:44px;min-width:64px}
     rap:{nom:"Rapide EOD 50K",src:"fiche prop firm, capture du 01/12/2026 (plan sans limite de perte du jour)",
       eval:[["Objectif de profit","3 000 $"],["Drawdown max","2 000 $, EOD suiveur (verrouillage à +100 $ : réglage outil, à confirmer)"],["Limite de perte du jour","aucune"],["Position max","3 contrats, micro scaling 10:1 (= 30 micros)"],["Consistance","30 % (meilleur jour ≤ 30 % du profit)"],["Scaling","non"],["Inactivité","7 jours calendaires"],["Jours minimum","4 (réglage outil, non visible sur la fiche : à confirmer)"]],
       fund:[["Drawdown max","2 000 $, EOD suiveur"],["Limite de perte du jour","aucune"],["Position max","3 contrats, micro scaling 10:1 (= 30 micros)"],["Plafond de gain du jour","—"],["Consistance","aucune"],["Scaling","non"],["Inactivité","non visible sur la fiche"]],
-      pay:[["Fréquence","quotidienne, dès le 1er jour tradé"],["Payout minimum","500 $"],["Partage trader","90 %"],["Frais d’activation","0 $"],["Profit net entre deux payouts","500 $ (non modélisé)"],["Buffer requis","2 100 $ (≈ drawdown + 100 $). Le coussin minimum de l’outil (1 000 $) est un choix plus prudent"]]}
+      pay:[["Fréquence","quotidienne, dès le 1er jour tradé"],["Payout minimum","500 $"],["Partage trader","90 %"],["Frais d’activation","0 $"],["Profit net entre deux payouts","500 $ (non modélisé)"],["Buffer requis","2 100 $ (≈ drawdown + 100 $). Le coussin minimum de l’outil (1 000 $) est un choix plus prudent"]]},
+    r25:{nom:"Rapide EOD 25K",src:"fiche prop firm, capture du 03/12/2026 (plan sans limite de perte du jour)",
+      eval:[["Objectif de profit","1 500 $"],["Drawdown max","1 000 $, EOD suiveur (verrouillage à +100 $ : réglage outil, à confirmer)"],["Limite de perte du jour","aucune"],["Position max","2 contrats, micro scaling 10:1 (= 20 micros)"],["Consistance","30 % (meilleur jour ≤ 30 % du profit)"],["Scaling","non"],["Inactivité","7 jours calendaires"],["Jours minimum","4 (réglage outil, non visible sur la fiche : à confirmer)"]],
+      fund:[["Drawdown max","1 000 $, EOD suiveur"],["Limite de perte du jour","aucune"],["Position max","2 contrats, micro scaling 10:1 (= 20 micros)"],["Plafond de gain du jour","—"],["Consistance","aucune"],["Scaling","non"],["Inactivité","non visible sur la fiche"]],
+      pay:[["Fréquence","quotidienne, dès le 1er jour tradé"],["Payout minimum","500 $"],["Partage trader","90 %"],["Frais d’activation","0 $"],["Profit net entre deux payouts","250 $ (non modélisé)"],["Buffer requis","1 100 $ (≈ drawdown + 100 $). Le coussin minimum de l’outil (500 $) est un choix plus prudent"]]}
   };
   var LAB={dd:"Drawdown initial $",tt:"Objectif de profit $",tr:"Drawdown suiveur EOD (1 = oui)",lk:"Verrouillage (+$)",cs:"Consistance max %",md:"Jours minimum",gp:"Gain visé par jour (% objectif)",mm:"Coussin minimum $",fg:"Risque croisière % du drawdown restant",gb:"Risque pendant la construction du coussin %",rm:"Risque minimal par trade $",sp:"Part du trader au payout %",mx:"Taille max (micros)",ws:"Part du gain du jour retirée %",wc:"Retrait max par jour $",tv:"Valeur du tick, 1 micro $",wm:"Retrait minimum $",dl:"Limite de perte du jour $",rx:"Risque max éval (consistance) %",r0:"Risque de départ % du drawdown initial",r1:"Risque une fois en gain %",rs:"Gain réel moyen par trade gagné (R)",ml:"Pertes d’affilée max",pm:"Pause (min)",mt:"Trades max par jour (0 = illimité)",bs:"Interdit dès (Paris)",be:"Reprise à (Paris)"};
   var KEYS=["dd","tt","tr","lk","cs","md","gp","mm","fg","gb","rm","sp","mx","ws","wc","wm","tv","dl","rx","r0","r1","rs","ml","pm","mt","bs","be"];

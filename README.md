@@ -4,13 +4,13 @@
 
 Outil de gestion du risque pour les comptes de prop firm, en phase d'**évaluation** comme en phase **financée**. Il calcule le risque à prendre sur chaque trade, surveille le drawdown et applique tes règles de discipline : fenêtre de l'Open US, pertes d'affilée, nombre de trades et objectif du jour.
 
-Version actuelle : **v40** (02/12/2026)
+Version actuelle : **v41** (03/12/2026)
 
 ---
 
 ## Installation
 
-L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v40.html`.
+L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v41.html`.
 
 - **Ordinateur** : ouvre le fichier dans ton navigateur.
 - **iPhone** : ouvre le fichier dans Safari, puis Partager → « Sur l'écran d'accueil ». L'icône créée lance l'outil en plein écran, sans la barre de Safari.
@@ -23,7 +23,7 @@ L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v40.html`.
 L'outil ne garde **jamais** l'état de ton compte d'une séance à l'autre, ni d'un appareil à l'autre. Avant de trader, tu recopies les chiffres affichés par ta prop firm.
 
 1. Ouvre le bloc **Compte** en haut de la page.
-2. Choisis le **type de compte** (Signature ou Rapide EOD 50K) et la **phase** (Évaluation ou Financé).
+2. Choisis le **type de compte** (Signature, Rapide EOD 50K ou Rapide EOD 25K) et la **phase** (Évaluation ou Financé).
 3. Renseigne :
    - **Drawdown restant ($)** : ce que tu peux encore perdre avant de griller le compte.
    - **Gain cumulé depuis l'ouverture ($)** : ton P&L total depuis l'ouverture du compte. Il peut être négatif.
@@ -85,7 +85,7 @@ Le réglage **Risque minimal par trade ($)** est le plus petit risque que l'outi
 
 - Le risque proposé ne descend jamais sous ce montant, même près de l'objectif d'évaluation ou de l'objectif du jour. Si tu dépasses un peu l'objectif, ce n'est pas grave : la limite de gain du jour réglée sur la plateforme coupe le trade.
 - **Exception de survie :** le risque ne dépasse jamais **20 % du drawdown restant** (5 pertes de marge au minimum). Quand ce plafond passe sous le risque minimal, le bandeau affiche **ZONE CRITIQUE** et indique le stop maximal accepté avec 1 micro, par exemple 130 ticks pour 65 $ de risque.
-- Les valeurs par défaut sont 50 $ (Signature) et 100 $ (Rapide). Ajuste-les à ton stop réel.
+- Les valeurs par défaut sont 50 $ (Signature), 100 $ (Rapide 50K) et 50 $ (Rapide 25K). Ajuste-les à ton stop réel.
 
 ---
 
@@ -95,6 +95,11 @@ Le réglage **Risque minimal par trade ($)** est le plus petit risque que l'outi
 - **Pas de limite de perte du jour**, drawdown suiveur à la clôture de 2 000 $ (verrouillé à +100 $), buffer de 2 100 $.
 - **Coussin minimum de 1 000 $**, puis **coussin progressif** : 50 % du gain du jour se retire, le reste fait grossir la taille jusqu'à **3 contrats (30 micros)**, soit 3 000 $ de risque par trade vers 30 000 $ de drawdown restant. Au-delà, tout l'excédent se retire.
 - **Payout minimum de 500 $**, payouts quotidiens, partage de 90 %, retrait max de 10 000 $ par jour.
+
+**Rapide 25K EOD (règles de la fiche, réglages mis à l'échelle du 50K)**
+- **Pas de limite de perte du jour**, drawdown suiveur à la clôture de 1 000 $ (verrouillé à +100 $), buffer de 1 100 $.
+- **Coussin minimum de 500 $** (choix de l'outil), puis **coussin progressif** : 50 % du gain du jour se retire, le reste fait grossir la taille jusqu'à **2 contrats (20 micros)**, soit 1 000 $ de risque par trade vers 10 000 $ de drawdown restant. Au-delà, tout l'excédent se retire.
+- **Payout minimum de 500 $**, payouts quotidiens, partage de 90 %, retrait max de 5 000 $ par jour (choix de l'outil, non indiqué sur la fiche).
 
 **Signature 10K (règles réelles)**
 - **Coussin minimum de 1 000 $**, puis **coussin progressif** : 50 % du gain du jour se retire, le reste fait grossir la taille jusqu'à **10 micros** (vers 5 000 $ de drawdown restant). Au-delà, tout l'excédent se retire.
@@ -126,6 +131,12 @@ Il n'y a aucune synchronisation entre appareils.
 ---
 
 ## Changelog
+
+### v41 (03/12/2026)
+- Nouveau compte : **Rapide EOD 25K**, disponible dans le sélecteur de compte, avec sa fiche de règles (évaluation, financé, payouts) dans « Fiche des comptes et méthode ».
+- Règles tirées de la fiche de la prop firm : objectif de 1 500 $, drawdown de 1 000 $ EOD suiveur, pas de limite de perte du jour, 2 contrats (micro scaling 10:1, soit 20 micros), consistance de 30 % en évaluation, payouts quotidiens, minimum de 500 $, partage de 90 %, profit net de 250 $ entre deux payouts (non modélisé), buffer de 1 100 $.
+- Réglages par défaut choisis dans l'outil, à l'échelle du Rapide 50K : verrouillage à +100 $, 4 jours minimum (à confirmer), risque minimal de 50 $, coussin minimum de 500 $, retrait max de 5 000 $ par jour.
+- Aucun changement de calcul. Les réglages déjà enregistrés sont conservés. Le 25K n'a pas encore de simulation propre : ses réglages reprennent les proportions du 50K.
 
 ### v40 (02/12/2026)
 - Nouvelle **fiche intégrée** (« Fiche des comptes et méthode ») : règles de chaque compte, comparatif, réglages par défaut, méthode de calcul, procédure pour ajouter un compte, et bouton pour copier la fiche complète à destination d'une IA.
