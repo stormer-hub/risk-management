@@ -4,13 +4,13 @@
 
 Outil de gestion du risque pour les comptes de prop firm, en phase d'**évaluation** comme en phase **financée**. Il calcule le risque à prendre sur chaque trade, surveille le drawdown et applique tes règles de discipline : fenêtre de l'Open US, pertes d'affilée, nombre de trades et objectif du jour.
 
-Version actuelle : **v41** (03/12/2026)
+Version actuelle : **v42** (04/12/2026)
 
 ---
 
 ## Installation
 
-L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v41.html`.
+L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v42.html`.
 
 - **Ordinateur** : ouvre le fichier dans ton navigateur.
 - **iPhone** : ouvre le fichier dans Safari, puis Partager → « Sur l'écran d'accueil ». L'icône créée lance l'outil en plein écran, sans la barre de Safari.
@@ -131,6 +131,11 @@ Il n'y a aucune synchronisation entre appareils.
 ---
 
 ## Changelog
+
+### v42 (04/12/2026)
+- Correction : après une perte, le plafond « jamais plus gros après une perte » est maintenant le **risque prévu du trade perdu** (ou sa perte réelle si elle est plus grande), et non la perte réelle. Avant, une petite perte (par exemple 44 $ saisis dans le champ « réel » alors que 190 $ étaient proposés) faisait tomber le risque suivant au minimum de 50 $, puis il remontait après un gain, ce qui freinait la progression.
+- Quand ce plafond réduit le risque, un message l'indique sous le risque proposé (« Plafonné par ton dernier trade perdu »).
+- Inchangé : le plafond de 20 % du drawdown restant, la baisse du risque après de vraies pertes pleines, la pause après des pertes d'affilée. Exemple avec 1 000 $ de drawdown restant et 500 $ de gain cumulé : 200 $, puis 160 $ et 130 $ après deux pertes pleines, comme avant. Après une perte de 40 $ saisie en réel : 190 $ au lieu de 50 $.
 
 ### v41 (03/12/2026)
 - Nouveau compte : **Rapide EOD 25K**, disponible dans le sélecteur de compte, avec sa fiche de règles (évaluation, financé, payouts) dans « Fiche des comptes et méthode ».

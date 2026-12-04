@@ -144,6 +144,7 @@ button.theme{min-height:44px;min-width:64px}
   <section class="card risk" aria-live="polite">
     <div class="mute">Prochain trade : risque à prendre <span id="tn"></span></div>
     <div class="big" id="R">0 $</div>
+    <div class="mute" id="capn" style="display:none"></div>
     <div class="pair">
       <div><div class="mute">Perte max</div><div class="mid2 loss" id="loss"></div><input id="rreal" class="mini" type="number" inputmode="decimal" step="1" placeholder="réel" aria-label="Risque réel pris en dollars"></div>
       <div><div class="mute">Gain probable</div><div class="mid2 gain" id="gain"></div><input id="greal" class="mini" type="number" inputmode="decimal" step="5" placeholder="réel" aria-label="Gain réel encaissé en dollars"></div>
@@ -237,9 +238,9 @@ button.theme{min-height:44px;min-width:64px}
     rap:{n:'Rapide EOD 50K',l:'Rapide EOD 50K',dd:2000,tt:3000,tr:1,lk:100,cs:30,md:4,gp:30,mm:1000,fg:10,gb:10,rm:100,sp:90,mx:30,ws:50,wc:10000,tv:0.5,wm:500,dl:0},
     r25:{n:'Rapide EOD 25K',l:'Rapide EOD 25K',dd:1000,tt:1500,tr:1,lk:100,cs:30,md:4,gp:30,mm:500,fg:10,gb:10,rm:50,sp:90,mx:20,ws:50,wc:5000,tv:0.5,wm:500,dl:0}
   };
-  var ctype='micro',curRed=false,pauseUntil=0,acct='sig',phase='eval',cfgs={},mem={},S=blank(),curR=0,curGain=0,prevOk=null;
+  var ctype='micro',curRed=false,curP=0,pauseUntil=0,acct='sig',phase='eval',cfgs={},mem={},S=blank(),curR=0,curGain=0,prevOk=null;
   // État du compte : en mémoire seulement (perdu au rechargement), saisi avant chaque séance.
-  function blank(){return {ok:false,known:false,P:0,F:0,d:0,t0:0,days0:0,best0:0,built:false,hist:[],hr:[],log:[],armed:false,nv:0,nc:0,at:''}}
+  function blank(){return {ok:false,known:false,P:0,F:0,d:0,t0:0,days0:0,best0:0,built:false,hist:[],hr:[],hp:[],log:[],armed:false,nv:0,nc:0,at:''}}
   function fmt(n){return Math.round(n).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g,' ').replace('-','−')+' $'}
   function fmtS(n){return (n>0?'+':'')+fmt(n)}
   function r2(x){return Math.round(x*100)/100}
@@ -327,14 +328,14 @@ button.theme{min-height:44px;min-width:64px}
       if(rest/c.rs<R){R=Math.max(c.rm,rest/c.rs);red=true}
     }else{R=Math.max(c.rm,((S.built||C>=c.D+c.M)?c.g:c.gb)*C)}
     if(isEval&&total>=c.T&&!daysOk){R=c.rm;red=true}
-    if(!S.hr)S.hr=[];var lh=S.hist.length?S.hist[S.hist.length-1]:0,lr=!!S.hr[S.hist.length-1];if(lh<0&&!lr)R=Math.max(c.rm,Math.min(R,-lh));
+    if(!S.hr)S.hr=[];var lh=S.hist.length?S.hist[S.hist.length-1]:0,lr=!!S.hr[S.hist.length-1];if(!S.hp)S.hp=[];var capL=-1;if(lh<0&&!lr){var hpv=S.hp[S.hist.length-1];capL=Math.max(-lh,hpv>0?hpv:0);var R1=R;R=Math.max(c.rm,Math.min(R,capL));S.capNote=R<R1?capL:0}else S.capNote=0;
     if(c.mx>0)R=Math.min(R,c.mx*c.rm);
     var cap=(isEval&&c.cs<=0?Math.max(0.2,c.r1):0.2)*C,tiny=false;
     if(R>cap){R=cap;tiny=R<c.rm}
     R=tiny?Math.max(5,Math.floor(R/5)*5):Math.max(1,Math.round(R/5)*5);
     var room=c.dl>0?c.dl+Math.min(0,S.d):Infinity,dllHit=room<5;
     if(R>room)R=Math.max(1,Math.floor(room/5)*5);R=Math.min(R,Math.max(1,Math.floor(C)));
-    var rv=num('rreal');
+    curP=R;var rv=num('rreal');
     if(!isNaN(rv)&&rv>0)R=Math.min(rv,Math.max(1,Math.floor(C)));
     curR=R;var curRp=R;curRed=red&&isNaN(rv);
     // Taille en micros à partir du stop technique : on empile des micros sans dépasser le risque proposé
@@ -382,7 +383,7 @@ button.theme{min-height:44px;min-width:64px}
     var armed=!!S.armed&&!over;
     var pRem=pauseUntil-Date.now(),inPause=pRem>0,nowM=nowParis(),inWin=c.bs<c.be&&nowM>=c.bs&&nowM<c.be,minsLeft=Math.max(1,Math.ceil(c.be-nowM));
     var show=!over;
-    $('rreal').style.visibility=$('greal').style.visibility=show?'':'hidden';$('R').textContent=show?fmt(R):'— $';$('loss').textContent=show?'−'+fmt(curR):'—';$('gain').textContent=show?fmtS(curGain):'—';
+    $('rreal').style.visibility=$('greal').style.visibility=show?'':'hidden';$('R').textContent=show?fmt(R):'— $';$('capn').style.display=(show&&S.capNote>0)?'':'none';$('capn').textContent=S.capNote>0?'Plafonné par ton dernier trade perdu (risque prévu '+fmt(S.capNote)+')':'';$('loss').textContent=show?'−'+fmt(curR):'—';$('gain').textContent=show?fmtS(curGain):'—';
     $('tn').textContent='(trade '+(nt+1)+(isFinite(c.mt)?' sur '+c.mt:'')+')';
     $('grow').style.display=(isEval&&c.cs>0)?'':'none';
     $('bw').textContent='Gagné '+fmtS(curGain);$('bl').textContent='Perdu −'+fmt(curR);
@@ -480,15 +481,15 @@ button.theme{min-height:44px;min-width:64px}
   STF.forEach(function(id){var f=function(){S.ok=false;S.armed=false;render()};$(id).addEventListener('input',f);$(id).addEventListener('change',f)});
 
   $('bw').addEventListener('click',function(){S.d+=curGain;S.hist.push(curGain);S.armed=false;S.log.push(1);$('spt').value='';$('rreal').value='';$('greal').value='';fillFields();render()});
-  $('bl').addEventListener('click',function(){S.d-=curR;S.hist.push(-curR);S.hr[S.hist.length-1]=curRed;S.armed=false;S.log.push(0);$('spt').value='';if(lossRun()>=cfg().ml)pauseUntil=Date.now()+cfg().pm*60000;$('rreal').value='';$('greal').value='';fillFields();render()});
-  $('undo').addEventListener('click',function(){if(S.hist.length){var u=S.hist.pop();S.hr.length=S.hist.length;S.d-=u;if(S.log.length)S.log.pop();if(u<0)pauseUntil=0;fillFields();render()}});
+  $('bl').addEventListener('click',function(){S.d-=curR;S.hist.push(-curR);S.hr[S.hist.length-1]=curRed;S.hp[S.hist.length-1]=curP;S.armed=false;S.log.push(0);$('spt').value='';if(lossRun()>=cfg().ml)pauseUntil=Date.now()+cfg().pm*60000;$('rreal').value='';$('greal').value='';fillFields();render()});
+  $('undo').addEventListener('click',function(){if(S.hist.length){var u=S.hist.pop();S.hr.length=S.hist.length;S.hp.length=S.hist.length;S.d-=u;if(S.log.length)S.log.pop();if(u<0)pauseUntil=0;fillFields();render()}});
   $('fclose').addEventListener('click',function(){
     if(!S.ok)return;var c=cfg(),nt=S.t0+S.hist.length;
     if(nt>0){S.days0++;S.best0=Math.max(S.best0,S.d)}
     S.P+=S.d;
     if(c.tr&&S.F<c.L)S.F=Math.min(Math.max(S.F,S.P-c.D),c.L);
     if(phase==='fund'){var cc=S.P-S.F;if(cc>=c.D+c.M-1e-6)S.built=true;S.P-=wdOf(c,cc,S.d)}
-    S.d=0;S.t0=0;S.hist=[];S.hr=[];S.armed=false;S.nv=0;S.nc=0;$('rreal').value='';$('greal').value='';$('gday').value='';
+    S.d=0;S.t0=0;S.hist=[];S.hr=[];S.hp=[];S.armed=false;S.nv=0;S.nc=0;$('rreal').value='';$('greal').value='';$('gday').value='';
     fillFields();render();
   });
   $('cmi').addEventListener('click',function(){ctype='micro';try{localStorage.setItem('plan17ct',ctype)}catch(e){}render()});
@@ -526,7 +527,7 @@ button.theme{min-height:44px;min-width:64px}
   ['rap_eval','rap_fund'].forEach(function(k){try{var x=cfgs[k];if(x&&String(x.rm)==='200')x.rm='100'}catch(e){}});
   try{if(localStorage.getItem('plan17ct')==='mini')ctype='mini'}catch(e){}
   if(!PRE[acct])acct='sig';if(phase!=='eval'&&phase!=='fund')phase='eval';
-  var VERSION='v41',BUILD='03/12/2026';
+  var VERSION='v42',BUILD='04/12/2026';
   // ===== Fiche intégrée : règles des comptes + méthode (l'outil est autoportant) =====
   var RULES={
     sig:{nom:"Signature 10K",src:"fiche prop firm, capture du 01/12/2026",
@@ -550,7 +551,7 @@ button.theme{min-height:44px;min-width:64px}
    ["Risque par trade (évaluation sans consistance, ex. Signature)","Au départ : r0 % du drawdown initial (20 % = 100 $). Une fois en gain : max(départ, r1 % du drawdown restant) (20 %). Près de l’objectif : réduit à reste à gagner ÷ gain réel moyen (1,8 R), sans descendre sous le risque minimal."],
    ["Risque par trade (évaluation avec consistance, ex. Rapide)","Objectif du jour = gp % de l’objectif (30 % = 900 $, la consistance max ; modifiable dans le champ « Objectif du jour »). Risque = (objectif du jour − gain du jour) ÷ 1,8 R, borné par rx % du drawdown restant (15 %) et par ce qui reste avant le plafond de consistance. L’objectif du jour atteint, on clôture. Le dernier jour, l’objectif devient le reste à gagner. Jours minimum : si le profit est atteint trop tôt, un seul trade au risque minimal valide le jour."],
    ["Risque par trade (financé)","g % du drawdown restant (10 %, soit environ un demi-Kelly), avec le même pourcentage pendant et après la construction du coussin."],
-   ["Plafonds communs","Risque minimal par trade (1 micro × stop habituel). Jamais plus de 20 % du drawdown restant (bandeau ZONE CRITIQUE quand ce plafond passe sous le risque minimal). Jamais de taille plus grande après une perte à taille normale : le plafond est la dernière perte, sauf si ce trade avait été réduit (fin d’objectif, stop serré, etc.). Taille max × risque minimal. Limite de perte du jour si le plan en a une. Le gain probable = risque × RR du setup ; le gain réel moyen (1,8 R) ne sert qu’à dimensionner le risque."],
+   ["Plafonds communs","Risque minimal par trade (1 micro × stop habituel). Jamais plus de 20 % du drawdown restant (bandeau ZONE CRITIQUE quand ce plafond passe sous le risque minimal). Jamais de taille plus grande après une perte à taille normale : le plafond est le risque prévu du trade perdu (ou sa perte réelle si elle est plus grande), pas une petite perte réelle ; il ne s’applique pas si ce trade avait été réduit (fin d’objectif, stop serré, etc.). Un bandeau l’indique quand il plafonne. Taille max × risque minimal. Limite de perte du jour si le plan en a une. Le gain probable = risque × RR du setup ; le gain réel moyen (1,8 R) ne sert qu’à dimensionner le risque."],
    ["Taille de position","On saisit le stop technique en ticks. Nombre de contrats = partie entière de risque ÷ (ticks × valeur du tick × contrat). Calcul entièrement en micros (0,50 $ le tick) ou en minis (5 $ le tick, 1 mini = 10 micros), jamais mélangé. La taille max (en micros) est respectée. Si 1 contrat dépasse déjà le risque : « stop trop large », entrée bloquée."],
    ["Financé : coussin et retraits","Coussin minimum M. Excédent = drawdown restant − (drawdown initial + M). Tant que la taille max n’est pas atteinte (coussin max = risque max ÷ g − drawdown initial), on retire ws % du gain du jour et le reste fait grossir le drawdown restant, donc la taille. Une fois la taille max atteinte, tout l’excédent se retire. Retrait minimum (rien sous ce montant, la somme reste), retrait max par jour, net = brut × part du trader. Un retrait diminue le drawdown restant du montant brut. Une journée perdante ne déclenche aucun retrait."],
    ["Discipline","Setup validé avant le GO, stop et cible posés avant l’entrée. Pertes d’affilée max → pause avec verrouillage du compte sur la plateforme. Fenêtre interdite à l’ouverture US (15:20 à 15:45 Paris). Moins de 11 gagnants sur 20 trades → STATS DÉGRADÉES. Trades max par jour. Objectif atteint → on s’arrête."],
