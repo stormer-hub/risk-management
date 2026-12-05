@@ -4,13 +4,13 @@
 
 Outil de gestion du risque pour les comptes de prop firm, en phase d'**évaluation** comme en phase **financée**. Il calcule le risque à prendre sur chaque trade, surveille le drawdown et applique tes règles de discipline : fenêtre de l'Open US, pertes d'affilée, nombre de trades et objectif du jour.
 
-Version actuelle : **v42** (04/12/2026)
+Version actuelle : **v43** (05/12/2026)
 
 ---
 
 ## Installation
 
-L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v42.html`.
+L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v43.html`.
 
 - **Ordinateur** : ouvre le fichier dans ton navigateur.
 - **iPhone** : ouvre le fichier dans Safari, puis Partager → « Sur l'écran d'accueil ». L'icône créée lance l'outil en plein écran, sans la barre de Safari.
@@ -109,6 +109,18 @@ Sous le payout minimum, rien n'est retiré le soir et la somme reste dans le cou
 
 ---
 
+## Calibrage et simulations
+
+Le calibrage est décrit dans la fiche intégrée et se rejoue avec `Tiens_le_Cap_simulations.py` (Python 3 avec numpy) :
+
+```
+python3 Tiens_le_Cap_simulations.py
+```
+
+Le script contient les fonctions de simulation et l'échelle de dégradation. Dans une nouvelle session, donne à l'IA le fichier HTML, ce README, le script et la fiche copiée.
+
+---
+
 ## Fiche intégrée (outil autoportant)
 
 En bas de l'outil, **« Fiche des comptes et méthode »** (repliée par défaut) contient :
@@ -131,6 +143,11 @@ Il n'y a aucune synchronisation entre appareils.
 ---
 
 ## Changelog
+
+### v43 (05/12/2026)
+- Aucun changement de calcul ni de réglage. La **fiche intégrée** (« Fiche des comptes et méthode ») garde maintenant la mémoire du calibrage, copiée avec le bouton « Copier la fiche complète (pour une IA) » : principe et décisions, échelle de dégradation du système, effet des coussins et des autres leviers testés, source des chiffres du journal Axiom, et procédure pour rejouer les simulations.
+- Nouveau fichier **`Tiens_le_Cap_simulations.py`** (Python avec numpy) : rejoue les tableaux de l'échelle pour l'évaluation Signature et le financé Signature, Rapide 25K et Rapide 50K.
+- Décision : l'outil se dimensionne sur le système dégradé (plancher de 50 % de gagnants et 1,8 R), pas sur le réel du journal. Réglages et coussins inchangés pour tous les comptes et toutes les phases.
 
 ### v42 (04/12/2026)
 - Correction : après une perte, le plafond « jamais plus gros après une perte » est maintenant le **risque prévu du trade perdu** (ou sa perte réelle si elle est plus grande), et non la perte réelle. Avant, une petite perte (par exemple 44 $ saisis dans le champ « réel » alors que 190 $ étaient proposés) faisait tomber le risque suivant au minimum de 50 $, puis il remontait après un gain, ce qui freinait la progression.
