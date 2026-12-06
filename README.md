@@ -4,13 +4,13 @@
 
 Outil de gestion du risque pour les comptes de prop firm, en phase d'**évaluation** comme en phase **financée**. Il calcule le risque à prendre sur chaque trade, surveille le drawdown et applique tes règles de discipline : fenêtre de l'Open US, pertes d'affilée, nombre de trades et objectif du jour.
 
-Version actuelle : **v43** (05/12/2026)
+Version actuelle : **v44** (06/12/2026)
 
 ---
 
 ## Installation
 
-L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v43.html`.
+L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v44.html`.
 
 - **Ordinateur** : ouvre le fichier dans ton navigateur.
 - **iPhone** : ouvre le fichier dans Safari, puis Partager → « Sur l'écran d'accueil ». L'icône créée lance l'outil en plein écran, sans la barre de Safari.
@@ -143,6 +143,13 @@ Il n'y a aucune synchronisation entre appareils.
 ---
 
 ## Changelog
+
+### v44 (06/12/2026)
+Audit complet du code. Trois défauts corrigés, aucun changement du calcul du risque (comparaison v43 / v44 sur 360 états de compte tirés au hasard, sur les trois comptes et les deux phases : 0 différence).
+- **Piège sur les réglages au rechargement.** Les anciennes migrations servent à mettre à jour d'anciens défauts de l'outil vers les nouveaux (par exemple coussin Signature de 1 500 $ passé à 1 000 $, risque Rapide de 5 % passé à 10 %). Elles s'exécutaient à chaque ouverture : un réglage choisi volontairement, mais identique à un ancien défaut, était donc remis à la valeur actuelle au rechargement (cas reproduit : risque de construction de 6 % redevenu 10 %). Les réglages actuels n'étaient pas touchés. Les migrations ne s'exécutent plus qu'une seule fois, à la première ouverture en v44.
+- **Champ de réglage vidé.** Quand un champ était vide, l'outil utilisait des valeurs codées en dur qui ne correspondaient pas à celles du compte : par exemple risque « une fois en gain » vidé = 30 % au lieu de 20 % (200 $ devenaient 280 $ sur un exemple), taille max vidée = taille illimitée. L'outil reprend maintenant les valeurs par défaut du compte et de la phase.
+- Affichage « −0 $ » après un petit ajustement du drawdown : remplacé par « 0 $ ».
+- Contrôles passés sans défaut : clôture de journée (aucun double retrait si on clique plusieurs fois), fenêtre de l'Open US (15:20 inclus, 15:45 exclu, heure d'hiver et d'été), cohérence entre le montant de retrait affiché, le bouton et l'état après clôture (Signature, Rapide 25K et 50K).
 
 ### v43 (05/12/2026)
 - Aucun changement de calcul ni de réglage. La **fiche intégrée** (« Fiche des comptes et méthode ») garde maintenant la mémoire du calibrage, copiée avec le bouton « Copier la fiche complète (pour une IA) » : principe et décisions, échelle de dégradation du système, effet des coussins et des autres leviers testés, source des chiffres du journal Axiom, et procédure pour rejouer les simulations.
