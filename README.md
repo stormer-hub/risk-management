@@ -4,13 +4,13 @@
 
 Outil de gestion du risque pour les comptes de prop firm, en phase d'**évaluation** comme en phase **financée**. Il calcule le risque à prendre sur chaque trade, surveille le drawdown et applique tes règles de discipline : fenêtre de l'Open US, pertes d'affilée, nombre de trades et objectif du jour.
 
-Version actuelle : **v53** (09/12/2026)
+Version actuelle : **v54** (09/12/2026)
 
 ---
 
 ## Installation
 
-L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v53.html`. Le fichier référence aussi `manifest.webmanifest`, `apple-touch-icon.png` et `icon-192.png` pour l'icône et le mode application ; s'ils sont absents, l'outil fonctionne quand même.
+L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v54.html`. Le fichier référence aussi `manifest.webmanifest`, `apple-touch-icon.png` et `icon-192.png` pour l'icône et le mode application ; s'ils sont absents, l'outil fonctionne quand même.
 
 - **Ordinateur** : ouvre le fichier dans ton navigateur.
 - **iPhone** : ouvre le fichier dans Safari, puis Partager → « Sur l'écran d'accueil ». L'icône créée lance l'outil en plein écran, sans la barre de Safari.
@@ -76,7 +76,7 @@ Chaque trade enregistré peut être marqué **hors plan** (case à cocher avant 
 
 Un trade hors plan, gagnant ou perdant, déclenche :
 - une **pause** de la durée habituelle, avec verrouillage du compte sur la plateforme ;
-- un bandeau **DÉRIVE ENREGISTRÉE** et l'obligation de cocher « j'ai noté pourquoi je suis entré » avant de valider un nouveau setup ;
+- un bandeau **DÉRIVE ENREGISTRÉE** et l'obligation d'appuyer sur **« J'ai noté pourquoi : je reprends »** (carte dédiée, toujours visible, avec compte à rebours pendant la pause) avant de valider un nouveau setup ;
 - l'arrêt de la séance à **2 trades hors plan** dans la journée.
 
 Un gain hors plan est traité comme une perte, parce qu'il renforce le réflexe. L'historique de la séance distingue ces trades (⚠, pointillés) et affiche les gagnants et perdants dans le plan contre hors plan.
@@ -179,6 +179,12 @@ Il n'y a aucune synchronisation automatique entre appareils.
 ---
 
 ## Changelog
+
+### v54 (09/12/2026)
+- **Bandeau DÉRIVE ENREGISTRÉE et reprise de la saisie.** Après un trade hors plan, la consigne « marche 5 minutes » apparaissait sans compteur, et la case de reprise était cachée dans la carte du setup (donc introuvable quand cette carte disparaît, par exemple objectif du jour atteint).
+- Pendant la pause : le compteur reste affiché dans le bandeau, avec la consigne de te lever et de t'éloigner jusqu'à la fin du compteur (la durée est celle du réglage « Pause », plus de « 5 minutes » en dur).
+- Après la pause : le bandeau dit que la pause est terminée. Une **carte dédiée avec un gros bouton « J'ai noté pourquoi : je reprends »** remplace la case à cocher. Pendant la pause, le bouton est grisé et affiche le temps restant.
+- Aucun changement de calcul.
 
 ### v53 (09/12/2026)
 - **Correction du calcul du retrait partiel** (tous les comptes en financé). L'outil retirait 50 % du gain du jour entier, y compris la part qui avait servi à remonter jusqu'au coussin minimum. Exemple sur le Signature : coussin à 1 265 $, gain du jour de 600 $, drawdown restant de 1 865 $. L'outil proposait 300 $ brut, alors que seuls 365 $ sont au-dessus de 1 500 $.
