@@ -4,13 +4,13 @@
 
 Outil de gestion du risque pour les comptes de prop firm, en phase d'**évaluation** comme en phase **financée**. Il calcule le risque à prendre sur chaque trade, surveille le drawdown et applique tes règles de discipline : fenêtre de l'Open US, pertes d'affilée, nombre de trades et objectif du jour.
 
-Version actuelle : **v51** (09/12/2026)
+Version actuelle : **v53** (09/12/2026)
 
 ---
 
 ## Installation
 
-L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v51.html`. Le fichier référence aussi `manifest.webmanifest`, `apple-touch-icon.png` et `icon-192.png` pour l'icône et le mode application ; s'ils sont absents, l'outil fonctionne quand même.
+L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v53.html`. Le fichier référence aussi `manifest.webmanifest`, `apple-touch-icon.png` et `icon-192.png` pour l'icône et le mode application ; s'ils sont absents, l'outil fonctionne quand même.
 
 - **Ordinateur** : ouvre le fichier dans ton navigateur.
 - **iPhone** : ouvre le fichier dans Safari, puis Partager → « Sur l'écran d'accueil ». L'icône créée lance l'outil en plein écran, sans la barre de Safari.
@@ -120,12 +120,14 @@ Le réglage **Risque minimal par trade ($)** est le plus petit risque que l'outi
 - **Payout minimum de 500 $**, payouts quotidiens, partage de 90 %, retrait max de 5 000 $ par jour (choix de l'outil, non indiqué sur la fiche).
 
 **Signature 10K (règles réelles)**
-- **Coussin minimum de 1 000 $** (retraits à partir de 1 500 $ de drawdown restant), puis **coussin progressif** : 50 % du gain du jour se retire entre 1 500 $ et le **coussin plein de 2 000 $**, le reste fait grossir la taille. Au-delà, tout l'excédent se retire.
+- **Coussin minimum de 1 000 $** (soit 1 500 $ de drawdown restant : atteindre ce niveau ne déclenche aucun retrait, seul ce qui le dépasse peut se retirer), puis **coussin progressif** : 50 % de la part du gain du jour située entre 1 500 $ et le **coussin plein de 2 000 $** se retire, le reste fait grossir la taille. Au-delà, tout l'excédent se retire.
 - **Risque max par trade en position pleine : 200 $** (réglage dédié, depuis la v45). Coussin plein = risque max en position pleine ÷ risque de croisière (200 $ ÷ 10 % = 2 000 $). Le nombre de contrats se déduit du stop, plafonné à **10 micros**.
 - **Revue toutes les 20 trades** : si 3 trades ou plus ont demandé plus que ce risque max à pleine taille, le risque max monte de 50 $ (coussin plein + 500 $).
 - **Payout minimum de 250 $**, retraits à tout moment, partage de 80 %, pas de limite de perte du jour.
 
 Sous le payout minimum, rien n'est retiré le soir et la somme reste dans le coussin.
+
+Le retrait partiel ne porte jamais sur ce qui sert à remonter jusqu'au coussin minimum : seule la part du gain du jour située au-dessus du coussin minimum est partagée (50 % par défaut), plus tout ce qui dépasse le coussin plein (règle corrigée en v53).
 
 ---
 
@@ -177,6 +179,16 @@ Il n'y a aucune synchronisation automatique entre appareils.
 ---
 
 ## Changelog
+
+### v53 (09/12/2026)
+- **Correction du calcul du retrait partiel** (tous les comptes en financé). L'outil retirait 50 % du gain du jour entier, y compris la part qui avait servi à remonter jusqu'au coussin minimum. Exemple sur le Signature : coussin à 1 265 $, gain du jour de 600 $, drawdown restant de 1 865 $. L'outil proposait 300 $ brut, alors que seuls 365 $ sont au-dessus de 1 500 $.
+- Règle appliquée maintenant : 50 % de la part du gain du jour située entre le coussin minimum et le coussin plein, plus tout ce qui dépasse le coussin plein. Dans l'exemple : 182 $, sous le minimum de 250 $, donc « Retrait en attente ».
+- Aucun changement quand le coussin minimum est déjà atteint en début de journée, ni quand le coussin plein est franchi (cas testés : départ à 1 700 $, 1 800 $ et 1 900 $).
+- Le libellé de l'étape devient « Retrait partiel (50 % du gain au-dessus de 1 500 $) ».
+- Les simulations de la fiche ont été faites avec l'ancienne règle : l'écart attendu est faible (seule la journée où le coussin minimum est franchi change), mais il n'a pas été remesuré.
+
+### v52 (09/12/2026)
+- Correction d'un message trompeur dans la carte « Ton plan » : « Construction du coussin · encore X avant le 1er retrait (1 500 $) » laissait croire qu'un retrait devenait possible en atteignant 1 500 $. Le message indique maintenant « encore X avant le coussin minimum (1 500 $) · les retraits ne portent que sur ce qui le dépasse ». Aucun changement de calcul : les retraits ne se calculent que sur l'excédent au-dessus du coussin minimum, avec le retrait minimum de la prop firm (250 $ sur le Signature).
 
 ### v51 (09/12/2026)
 - **Champ « Stop technique » supprimé**, ainsi que ce qui en dépendait : la bascule Micro (MNQ) / Mini (NQ), l'affichage du nombre de contrats et le blocage « Stop trop large pour le risque ». L'outil donne le risque proposé en dollars ; le nombre de contrats se déduit sur la plateforme. Le bouton **Perdu** affiche le risque proposé (ou le risque réel saisi).
