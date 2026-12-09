@@ -110,6 +110,8 @@ button.theme{min-height:44px;min-width:64px}
   #fclose,#undo,#reset{min-height:46px}
   .acct input{font-size:18px}
 }
+.plan-i{margin-top:9px;line-height:1.4}
+.chip.o{border-style:dashed;background:rgba(255,160,0,.14)}
 </style>
 </head>
 <body>
@@ -118,10 +120,14 @@ button.theme{min-height:44px;min-width:64px}
 
   <div id="banner" class="go">GO<small></small></div>
 
+  <section class="card" id="plan" style="display:none"><div class="mid2">Ton plan</div><div id="planB"></div><button class="w" id="wdnow" type="button" style="display:none;width:100%;margin-top:12px"></button></section>
+
   <section class="card" id="stc">
     <details id="stD"><summary id="stS">Compte</summary>
       <div class="row" style="margin-top:10px"><label for="acct" class="mute">Type de compte</label>
         <select id="acct"><option value="sig">Signature (statique)</option><option value="rap">Rapide EOD 50K</option></select></div>
+      <div class="row" style="margin-top:10px"><label for="ano" class="mute">N° de compte</label><input id="ano" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:60%;font-size:18px"></div>
+      <div class="mute" id="carryN" style="margin-top:10px;color:var(--mid)"></div>
       <div class="tabs"><button class="tab on" id="t1" type="button">Évaluation</button><button class="tab" id="t2" type="button">Financé</button></div>
       <div class="mute" style="margin-top:10px">Recopie les chiffres de ta prop firm pour le compte que tu vas trader, au moment où tu commences.</div>
       <div class="mute" id="sex" style="margin-top:6px;font-size:13px"></div>
@@ -133,11 +139,17 @@ button.theme{min-height:44px;min-width:64px}
         <label class="sx">Jours déjà tradés (hors aujourd’hui)<input id="sdays" type="number" inputmode="numeric" step="1" min="0"></label>
         <label class="sx">Meilleur jour (hors aujourd’hui, $)<input id="sbest" type="number" inputmode="decimal" step="any" min="0"></label>
         <label class="ck sf"><input id="sbuilt" type="checkbox"> Coussin déjà atteint une fois</label>
+        <label class="sw">Déjà retiré aujourd’hui ($ brut)<input id="swd" type="number" inputmode="decimal" step="any" min="0"></label>
       </div>
       <div id="spv" class="mute" style="margin-top:10px"></div>
       <div id="swn"></div>
       <button class="w" id="sok" type="button" style="margin-top:10px;width:100%">Valider ces chiffres</button>
       <button class="s" id="reset" type="button" style="margin-top:8px;width:100%">Nouveau compte (drawdown complet, gain 0)</button>
+      <div class="mute" style="margin-top:16px">Sauvegarde (réglages, numéros de compte, séance en cours)</div>
+      <div class="row" style="margin-top:6px"><button class="s" id="exp" type="button">Exporter</button><button class="s" id="cpy" type="button">Copier</button></div>
+      <div class="row" style="margin-top:8px"><button class="s" id="imp" type="button">Importer un fichier</button><button class="s" id="pst" type="button">Coller</button></div>
+      <input type="file" id="impf" accept=".json,application/json" style="display:none">
+      <div class="mute" id="bkn" style="margin-top:8px;font-size:13px"></div>
     </details>
   </section>
 
@@ -154,20 +166,21 @@ button.theme{min-height:44px;min-width:64px}
 
   <section class='card' id='gate'>
     <div class='row'><label for='rr' class='mid2'>RR net du setup</label><input id='rr' type='number' inputmode='decimal' step='0.05'></div>
-    <div class='row' style='margin-top:8px'><label for='spt' class='mid2'>Stop technique (ticks)</label><input id='spt' type='number' inputmode='numeric' step='1' placeholder='ticks'></div>
-    <div class='tabs'><button class='tab on' id='cmi' type='button'>Micro (MNQ)</button><button class='tab' id='cmn' type='button'>Mini (NQ)</button></div>
-    <div class='mid2' id='mic' style='margin-top:6px;text-align:center'></div>
+    <label class='ck' id='ackL' style='display:none;margin-top:12px'><input id='ack' type='checkbox'> J’ai noté pourquoi je suis entré hors plan</label>
     <button class='w' id='gok' type='button' style='margin-top:12px;width:100%;font-size:20px;padding:22px 10px'>✓ Setup complet et valide</button>
     <button class='s' id='gno' type='button' style='margin-top:10px;width:100%'>Le setup a disparu : je n’entre pas</button>
     <div class='mute' id='gst' style='margin-top:8px'></div>
   </section>
 
   <section class="card">
+    <label class="ck" style="margin-bottom:10px;font-size:15px"><input id="hpl" type="checkbox"> Trade hors plan (à cocher avant d’enregistrer)</label>
+    <div class="mute" id="hplh" style="display:none;margin-bottom:8px">Saisis le montant réel dans « réel » (perte max ou gain probable), puis enregistre.</div>
     <div class="row">
       <button class="l" id="bl" type="button">Perdu</button>
       <button class="w" id="bw" type="button">Gagné</button>
     </div>
     <div class="hist" id="hist" aria-label="Trades de la séance"></div>
+    <div class="mute" id="offst"></div>
     <div class="row" style="margin-top:10px">
       <button class="s" id="undo" type="button">Annuler le dernier</button>
     </div>
@@ -192,7 +205,7 @@ button.theme{min-height:44px;min-width:64px}
     <details><summary>Réglages du compte</summary>
       <div class="acct" style="margin-top:8px">
         <label>Drawdown initial ($)<input id="dd" type="number" inputmode="decimal" step="50"></label>
-        <label>Risque minimal par trade ($) = 1 micro × ton stop habituel<input id="rm" type="number" inputmode="decimal" step="5"></label>
+        <label>Risque minimal par trade ($)<input id="rm" type="number" inputmode="decimal" step="5"></label>
         <label class="ev">Objectif de profit ($)<input id="tt" type="number" inputmode="decimal" step="50"></label>
         <label class="ev">Consistance max (%, 0 = aucune)<input id="cs" type="number" inputmode="decimal" step="5"></label>
         <label class="ev">Jours minimum<input id="md" type="number" inputmode="numeric" step="1"></label>
@@ -202,6 +215,7 @@ button.theme{min-height:44px;min-width:64px}
         <label>Valeur du tick pour 1 micro ($, MNQ = 0,5 · mini = 10 ×)<input id="tv" type="number" inputmode="decimal" step="0.05"></label>
         <label>Limite de perte du jour ($, 0 = aucune)<input id="dl" type="number" inputmode="decimal" step="100"></label>
         <label>Taille max (en micros, 0 = illimitée · 10 micros = 1 mini)<input id="mx" type="number" inputmode="numeric" step="1"></label>
+        <label>Risque max par trade en position pleine ($) : le coussin plein = ce risque ÷ risque en croisière<input id="rp" type="number" inputmode="decimal" step="50"></label>
         <label class="fu">Part du gain du jour retirée tant que la taille max n’est pas atteinte (%)<input id="ws" type="number" inputmode="decimal" step="10"></label>
         <label class="fu">Retrait max par jour ($, 0 = illimité)<input id="wc" type="number" inputmode="decimal" step="500"></label>
         <label class="fu">Retrait minimum ($, 0 = aucun)<input id="wm" type="number" inputmode="decimal" step="50"></label>
@@ -231,16 +245,16 @@ button.theme{min-height:44px;min-width:64px}
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)};
-  var CFG=['bs','be','pm','dd','tt','lk','cs','md','gp','mm','fg','gb','rm','mt','ml','rs','rx','rr','r0','r1','sp','mx','ws','wc','tv','wm','dl'];
-  var STF=['sdd','spro','sd0','st0','sdays','sbest','sbuilt'];
+  var CFG=['bs','be','pm','dd','tt','lk','cs','md','gp','mm','fg','gb','rm','mt','ml','rs','rx','rr','r0','r1','sp','mx','ws','wc','tv','wm','dl','rp'];
+  var STF=['sdd','spro','sd0','st0','sdays','sbest','sbuilt','swd'];
   var PRE={
-    sig:{n:'Signature',l:'Signature 10K (statique)',dd:500,tt:1000,tr:0,lk:0,cs:0,md:1,gp:0,mm:1000,fg:10,gb:10,rm:50,sp:80,mx:10,ws:50,wc:0,tv:0.5,wm:250,dl:0},
+    sig:{n:'Signature',l:'Signature 10K (statique)',dd:500,tt:1000,tr:0,lk:0,cs:0,md:1,gp:0,mm:1000,fg:10,gb:10,rm:50,sp:80,mx:10,ws:50,wc:0,tv:0.5,wm:250,dl:0,wi:1},
     rap:{n:'Rapide EOD 50K',l:'Rapide EOD 50K',dd:2000,tt:3000,tr:1,lk:100,cs:30,md:4,gp:30,mm:1000,fg:10,gb:10,rm:100,sp:90,mx:30,ws:50,wc:10000,tv:0.5,wm:500,dl:0},
     r25:{n:'Rapide EOD 25K',l:'Rapide EOD 25K',dd:1000,tt:1500,tr:1,lk:100,cs:30,md:4,gp:30,mm:500,fg:10,gb:10,rm:50,sp:90,mx:20,ws:50,wc:5000,tv:0.5,wm:500,dl:0}
   };
-  var ctype='micro',curRed=false,curP=0,pauseUntil=0,acct='sig',phase='eval',cfgs={},mem={},S=blank(),curR=0,curGain=0,prevOk=null;
-  // État du compte : en mémoire seulement (perdu au rechargement), saisi avant chaque séance.
-  function blank(){return {ok:false,known:false,P:0,F:0,d:0,t0:0,days0:0,best0:0,built:false,hist:[],hr:[],hp:[],log:[],armed:false,nv:0,nc:0,at:''}}
+  var curRed=false,curP=0,curWd=0,pauseWhy='loss',OFFMAX=2,pauseUntil=0,acct='sig',phase='eval',cfgs={},mem={},accN={},S=blank(),curR=0,curGain=0,prevOk=null;
+  // État du compte : sauvegardé dans le navigateur (reprise après rechargement ou mise à jour de l'outil), voir persist() et la règle de reprise au chargement.
+  function blank(){return {ok:false,known:false,wdd:0,off:[],offr:[],needAck:false,lastOff:null,P:0,F:0,d:0,t0:0,days0:0,best0:0,built:false,hist:[],hr:[],hp:[],log:[],armed:false,nv:0,nc:0,at:'',dy:'',carry:'',full:false,keep:false}}
   function fmt(n){return (Math.round(n)+0).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g,' ').replace('-','−')+' $'}
   function fmtS(n){return (n>0?'+':'')+fmt(n)}
   function r2(x){return Math.round(x*100)/100}
@@ -249,25 +263,28 @@ button.theme{min-height:44px;min-width:64px}
   function key(){return acct+'_'+phase}
   function preset(a,ph){var p=PRE[a],o={tr:p.tr,bs:'15:20',be:'15:45',pm:15,mt:0,ml:2,rs:1.8,rx:15,rr:2.5,r0:20,r1:20};
     ['dd','tt','lk','cs','md','gp','mm','fg','gb','rm','sp','mx','ws','wc','tv','wm','dl'].forEach(function(i){o[i]=p[i]});
-    if(ph==='fund'){o.cs=0;o.md=1;o.gp=0}return o}
+    o.rp=(a==='sig'&&ph==='fund')?200:p.mx*p.rm;if(ph==='fund'){o.cs=0;o.md=1;o.gp=0}return o}
   function readCfg(){var o={tr:$('tr').checked?1:0};CFG.forEach(function(i){o[i]=$(i).value});return o}
   function writeCfg(o){var p=preset(acct,phase);CFG.forEach(function(i){$(i).value=(o[i]===undefined||o[i]===null||o[i]==='')?p[i]:o[i]});$('tr').checked=o.tr===undefined?!!p.tr:!!+o.tr}
-  function persist(){cfgs[key()]=readCfg();try{localStorage.setItem('plan17',JSON.stringify({acct:acct,phase:phase,cfgs:cfgs,pu:pauseUntil,mig:44}))}catch(e){}}
+  function todayP(){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris'}).format(new Date())}catch(e){return new Date().toISOString().slice(0,10)}}
+  function stateObj(){cfgs[key()]=readCfg();var t=todayP();Object.keys(mem).forEach(function(k){var x=mem[k];if(x&&!x.dy&&(x.known||x.hist.length))x.dy=t});return {acct:acct,phase:phase,cfgs:cfgs,pu:pauseUntil,pw:pauseWhy,mem:mem,an:accN,sd:t,mig:45}}
+  function persist(){try{localStorage.setItem('plan17',JSON.stringify(stateObj()))}catch(e){}}
   function fillFields(){
     var a=document.activeElement;
     function set(id,v){if(a!==$(id))$(id).value=v}
     if(S.known){set('sdd',r2(S.P+S.d-S.F));set('spro',r2(S.P+S.d))}else{set('sdd','');set('spro','')}
-    set('sd0',r2(S.d));if(S.known)set('adj',r2(S.P+S.d-S.F));set('st0',S.t0+S.hist.length);set('sdays',S.days0);set('sbest',r2(S.best0));$('sbuilt').checked=!!S.built;
+    set('sd0',r2(S.d));if(S.known)set('adj',r2(S.P+S.d-S.F));set('st0',S.t0+S.hist.length);set('sdays',S.days0);set('sbest',r2(S.best0));set('swd',r2(S.wdd||0));$('sbuilt').checked=!!S.built;
   }
   function load(){
     writeCfg(cfgs[key()]||{});
-    S=mem[key()]||blank();mem[key()]=S;S.ok=false;S.armed=false;
+    S=mem[key()]||blank();mem[key()]=S;if(!S.keep)S.ok=false;S.keep=false;S.armed=false;accN[key()]=accN[key()]||'';$('ano').value=accN[key()];if(S.carry&&!S.ok)$('stD').open=true;
     $('acct').value=acct;$('gday').value='';$('rreal').value='';$('greal').value='';
     fillFields();prevOk=null;
   }
   // Coussin max : drawdown restant à partir duquel la taille max est atteinte
   // Risque max par trade : taille max × risque minimal, et jamais plus que la limite de perte du jour
-  function rmaxOf(c){var a=c.mx>0?c.mx*c.rm:Infinity;if(c.dl>0)a=Math.min(a,c.dl);return a}
+  function rpOf(c){return c.rp>0?c.rp:(c.mx>0?c.mx*c.rm:Infinity)}
+  function rmaxOf(c){var a=rpOf(c);if(c.dl>0)a=Math.min(a,c.dl);return a}
   function cushMax(c){var a=rmaxOf(c);return isFinite(a)?Math.max(c.M,a/c.g-c.D):Infinity}
   // Retrait du soir : tout l'excédent si 100 %, sinon une part du gain du jour (le reste grossit le coussin) + tout ce qui dépasse le coussin max
   function wdOf(c,C2,dg){var w=wdRaw(c,C2,dg);return (c.wm>0&&w<c.wm)?0:w}
@@ -280,7 +297,7 @@ button.theme{min-height:44px;min-width:64px}
   function hm(id,def){var m=/^(\d{1,2}):(\d{2})/.exec($(id).value||'');return m?(+m[1]*60+ +m[2]):def}
   function hhmm(n){var h=Math.floor(n/60),m=Math.round(n%60);return ('0'+h).slice(-2)+':'+('0'+m).slice(-2)}
   function nowParis(){var p=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),o={};p.forEach(function(x){o[x.type]=+x.value});return (o.hour%24)*60+o.minute+o.second/60}
-  function cfg(){var P=preset(acct,phase);return {pm:Math.round(val('pm',P.pm,1)),bs:hm('bs',920),be:hm('be',945),D:val('dd',P.dd,1),T:val('tt',P.tt,1),tr:$('tr').checked,L:val('lk',P.lk,0),cs:val('cs',P.cs,0),md:Math.round(val('md',P.md,1)),gp:val('gp',P.gp||25,1),M:val('mm',P.mm,0),g:val('fg',P.fg,0.5)/100,gb:val('gb',P.gb,0.5)/100,rm:val('rm',P.rm,1),mt:(function(){var v=val('mt',P.mt,0);return v<1?Infinity:Math.round(v)})(),ml:Math.round(val('ml',P.ml,1)),rs:val('rs',P.rs,0.1),rx:Math.min(50,val('rx',P.rx,5))/100,r0:Math.min(50,val('r0',P.r0,1))/100,r1:Math.min(50,val('r1',P.r1,1))/100,rr:val('rr',P.rr,0.01),sp:Math.min(100,val('sp',P.sp,0))/100,mx:Math.round(val('mx',P.mx,0)),ws:Math.min(100,val('ws',P.ws,0))/100,wc:val('wc',P.wc,0),tv:val('tv',P.tv,0.01),wm:val('wm',P.wm,0),dl:val('dl',P.dl,0)}}
+  function cfg(){var P=preset(acct,phase);return {pm:Math.round(val('pm',P.pm,1)),bs:hm('bs',920),be:hm('be',945),D:val('dd',P.dd,1),T:val('tt',P.tt,1),tr:$('tr').checked,L:val('lk',P.lk,0),cs:val('cs',P.cs,0),md:Math.round(val('md',P.md,1)),gp:val('gp',P.gp||25,1),M:val('mm',P.mm,0),g:val('fg',P.fg,0.5)/100,gb:val('gb',P.gb,0.5)/100,rm:val('rm',P.rm,1),mt:(function(){var v=val('mt',P.mt,0);return v<1?Infinity:Math.round(v)})(),ml:Math.round(val('ml',P.ml,1)),rs:val('rs',P.rs,0.1),rx:Math.min(50,val('rx',P.rx,5))/100,r0:Math.min(50,val('r0',P.r0,1))/100,r1:Math.min(50,val('r1',P.r1,1))/100,rr:val('rr',P.rr,0.01),sp:Math.min(100,val('sp',P.sp,0))/100,mx:Math.round(val('mx',P.mx,0)),ws:Math.min(100,val('ws',P.ws,0))/100,wc:val('wc',P.wc,0),tv:val('tv',P.tv,0.01),wm:val('wm',P.wm,0),dl:val('dl',P.dl,0),rp:val('rp',P.rp,0)}}
 
   // Lecture et contrôle des montants saisis
   function readState(c){
@@ -288,12 +305,12 @@ button.theme{min-height:44px;min-width:64px}
     var d0=num('sd0');if(isNaN(d0))d0=0;
     var t0=num('st0');t0=isNaN(t0)?0:Math.max(0,Math.round(t0));
     var dy=num('sdays');dy=isNaN(dy)?0:Math.max(0,Math.round(dy));
-    var be=num('sbest');be=isNaN(be)?0:Math.max(0,be);
+    var be=num('sbest');be=isNaN(be)?0:Math.max(0,be);var wd0=num('swd');wd0=isNaN(wd0)?0:Math.max(0,wd0);
     if(isNaN(C))o.err.push('drawdown restant');
     if(isNaN(total))o.err.push('gain cumulé');
     if(o.err.length)return o;
     var F=total-C,P=total-d0;
-    o.v={total:total,F:F,P:P,C:C,d0:d0,t0:t0,days:dy,best:be,built:$('sbuilt').checked};
+    o.v={total:total,F:F,P:P,C:C,d0:d0,t0:t0,days:dy,best:be,built:$('sbuilt').checked,wdd:wd0};
     if(C<=0)o.warn.push('Drawdown restant à 0 : compte perdu.');
     if(!c.tr&&Math.abs(C-(c.D+total))>1)o.warn.push('Drawdown statique : avec ce gain cumulé, le drawdown restant devrait être '+fmt(c.D+total)+' (drawdown initial '+fmt(c.D)+' + gain cumulé). Vérifie les chiffres ou le drawdown initial dans les réglages.');
     if(c.tr){
@@ -328,8 +345,8 @@ button.theme{min-height:44px;min-width:64px}
       if(rest/c.rs<R){R=Math.max(c.rm,rest/c.rs);red=true}
     }else{R=Math.max(c.rm,((S.built||C>=c.D+c.M)?c.g:c.gb)*C)}
     if(isEval&&total>=c.T&&!daysOk){R=c.rm;red=true}
-    if(!S.hr)S.hr=[];var lh=S.hist.length?S.hist[S.hist.length-1]:0,lr=!!S.hr[S.hist.length-1];if(!S.hp)S.hp=[];var capL=-1;if(lh<0&&!lr){var hpv=S.hp[S.hist.length-1];capL=Math.max(-lh,hpv>0?hpv:0);var R1=R;R=Math.max(c.rm,Math.min(R,capL));S.capNote=R<R1?capL:0}else S.capNote=0;
-    if(c.mx>0)R=Math.min(R,c.mx*c.rm);
+    if(!S.off){S.off=[];S.offr=[]}if(!S.hr)S.hr=[];var lh=S.hist.length?S.hist[S.hist.length-1]:0,lr=!!S.hr[S.hist.length-1];if(!S.hp)S.hp=[];var capL=-1;if(lh<0&&!lr){var hpv=S.hp[S.hist.length-1];capL=Math.max(-lh,hpv>0?hpv:0);var R1=R;R=Math.max(c.rm,Math.min(R,capL));S.capNote=R<R1?capL:0}else S.capNote=0;
+    var rpc=rpOf(c);if(isFinite(rpc))R=Math.min(R,rpc);
     var cap=(isEval&&c.cs<=0?Math.max(0.2,c.r1):0.2)*C,tiny=false;
     if(R>cap){R=cap;tiny=R<c.rm}
     R=tiny?Math.max(5,Math.floor(R/5)*5):Math.max(1,Math.round(R/5)*5);
@@ -338,21 +355,13 @@ button.theme{min-height:44px;min-width:64px}
     curP=R;var rv=num('rreal');
     if(!isNaN(rv)&&rv>0)R=Math.min(rv,Math.max(1,Math.floor(C)));
     curR=R;var curRp=R;curRed=red&&isNaN(rv);
-    // Taille en micros à partir du stop technique : on empile des micros sans dépasser le risque proposé
-    var spt=num('spt'),nmic=-1,mic1=0;
-    var mini=ctype==='mini',unit=mini?10:1,cn=mini?'mini':'micro',nAlt=-1,altR=0;
-    if(isNaN(rv)&&!isNaN(spt)&&spt>0){
-      var tk=Math.round(spt),lim=c.mx>0?Math.floor(c.mx/unit):Infinity;
-      mic1=tk*c.tv*unit;nmic=Math.min(Math.floor((R+0.01)/mic1),lim);if(nmic>=1)curR=Math.round(nmic*mic1*100)/100;
-      var u2=mini?1:10,lim2=c.mx>0?Math.floor(c.mx/u2):Infinity;nAlt=Math.min(Math.floor((R+0.01)/(tk*c.tv*u2)),lim2);altR=nAlt*tk*c.tv*u2}
-    if(isNaN(rv)&&curR<curRp-0.5)curRed=true;
-    var stopTooWide=nmic===0;
     curGain=Math.round(curR*c.rr);
     var gr=num('greal');if(!isNaN(gr)&&gr>0)curGain=Math.round(gr);
     var nl=Math.floor(C/Math.max(1,R));
     var l20=(S.log||[]).slice(-20),w20=l20.reduce(function(a,x){return a+x},0),alert20=l20.length>=20&&w20<11;
     var passed=isEval&&total>=c.T&&consOk&&daysOk;
-    var over=!S.ok||dllHit||C<=0||nt>=c.mt||(isEval&&c.cs>0&&S.d>=G-3*c.rs)||passed||(isEval&&total>=c.T&&!daysOk&&nt>0)||(isEval&&total>=c.T&&c.cs<=0&&daysOk);
+    var offN=S.off.reduce(function(a,x){return a+x},0);
+    var over=offN>=OFFMAX||!S.ok||dllHit||C<=0||nt>=c.mt||(isEval&&c.cs>0&&S.d>=G-3*c.rs)||passed||(isEval&&total>=c.T&&!daysOk&&nt>0)||(isEval&&total>=c.T&&c.cs<=0&&daysOk);
     var phN=isEval?'évaluation':'financé';
     $('title').textContent='Tiens le Cap · '+PRE[acct].n+' · '+phN;
     $('t1').className='tab'+(isEval?' on':'');$('t2').className='tab'+(isEval?'':' on');
@@ -362,6 +371,7 @@ button.theme{min-height:44px;min-width:64px}
     document.querySelectorAll('.co').forEach(function(e){e.style.display=(isEval&&c.cs>0)?'':'none'});
     document.querySelectorAll('.sx').forEach(function(e){e.style.display=(isEval&&(c.cs>0||c.md>1))?'':'none'});
     document.querySelectorAll('.sf').forEach(function(e){e.style.display=isEval?'none':''});
+    var wiOn=!!PRE[acct].wi;document.querySelectorAll('.sw').forEach(function(e){e.style.display=(!isEval&&wiOn)?'':'none'});
 
     // Bloc « état du compte »
     var st=readState(c),pv=[],tgt=c.D+c.M;
@@ -377,26 +387,27 @@ button.theme{min-height:44px;min-width:64px}
     $('swn').innerHTML=st.warn.map(function(x){return '<div class="wn">⚠ '+x+'</div>'}).join('');
     $('sok').disabled=S.ok||st.err.length>0;
     $('sok').textContent=S.ok?'✓ Chiffres validés':'Valider ces chiffres';
-    $('stS').textContent=S.ok?(PRE[acct].n+' · '+phN+' · drawdown restant '+fmt(C)):('À saisir : '+PRE[acct].n+' · '+phN);
+    var ano=accN[key()]?(' · n° '+accN[key()]):'';$('stS').textContent=S.ok?(PRE[acct].n+ano+' · '+phN+' · drawdown restant '+fmt(C)):('À saisir : '+PRE[acct].n+ano+' · '+phN);
     if(prevOk!==S.ok){$('stD').open=!S.ok;prevOk=S.ok}
 
     var armed=!!S.armed&&!over;
     var pRem=pauseUntil-Date.now(),inPause=pRem>0,nowM=nowParis(),inWin=c.bs<c.be&&nowM>=c.bs&&nowM<c.be,minsLeft=Math.max(1,Math.ceil(c.be-nowM));
     var show=!over;
-    $('rreal').style.visibility=$('greal').style.visibility=show?'':'hidden';$('R').textContent=show?fmt(R):'— $';$('capn').style.display=(show&&S.capNote>0)?'':'none';$('capn').textContent=S.capNote>0?'Plafonné par ton dernier trade perdu (risque prévu '+fmt(S.capNote)+')':'';$('loss').textContent=show?'−'+fmt(curR):'—';$('gain').textContent=show?fmtS(curGain):'—';
+    $('rreal').style.visibility=$('greal').style.visibility=(show||$('hpl').checked)?'':'hidden';$('R').textContent=show?fmt(R):'— $';$('capn').style.display=(show&&S.capNote>0)?'':'none';$('capn').textContent=S.capNote>0?'Plafonné par ton dernier trade perdu (risque prévu '+fmt(S.capNote)+')':'';$('loss').textContent=show?'−'+fmt(curR):'—';$('gain').textContent=show?fmtS(curGain):'—';
     $('tn').textContent='(trade '+(nt+1)+(isFinite(c.mt)?' sur '+c.mt:'')+')';
     $('grow').style.display=(isEval&&c.cs>0)?'':'none';
     $('bw').textContent='Gagné '+fmtS(curGain);$('bl').textContent='Perdu −'+fmt(curR);
-    var cnt=function(n,nm){return n+' '+nm+(n>1?'s':'')},an=mini?'micro':'mini';
-    $('mic').innerHTML=nmic>=1?(cnt(nmic,cn)+' <span class="mute">= risque réel '+fmt(curR)+'</span>'+(nAlt>=1?'<div class="mute">En '+an+' : '+cnt(nAlt,an)+' = '+fmt(altR)+'</div>':'<div class="mute">En '+an+' : stop trop large</div>')):(stopTooWide?'<span class="loss">Stop trop large en '+cn+' : 1 '+cn+' = '+fmt(mic1)+' > '+fmt(R)+'</span>'+(nAlt>=1?'<div class="mute">En '+an+' : '+cnt(nAlt,an)+' = '+fmt(altR)+'</div>':' · passe'):'');
-    $('cmi').className='tab'+(mini?'':' on');$('cmn').className='tab'+(mini?' on':'');
     var h=$('hist');h.innerHTML='';
     if(S.t0>0){var s0=document.createElement('span');s0.className='chip';s0.textContent=S.t0+' avant';h.appendChild(s0)}
-    S.hist.forEach(function(x){var s=document.createElement('span');s.className='chip '+(x>0?'w':'l');s.textContent=fmtS(x);h.appendChild(s)});
-    $('bw').disabled=over||!armed;$('bl').disabled=over||!armed;$('undo').disabled=!S.hist.length;$('fclose').disabled=!S.ok;
+    S.hist.forEach(function(x,ix){var s=document.createElement('span');s.className='chip '+(x>0?'w':'l')+(S.off[ix]?' o':'');s.textContent=(S.off[ix]?'⚠ ':'')+fmtS(x);h.appendChild(s)});
+    var qW=0,qL=0,oW=0,oL=0,oS=0;S.hist.forEach(function(x,ix){if(S.off[ix]){oS+=x;if(x>0)oW++;else oL++}else{if(x>0)qW++;else qL++}});
+    $('offst').textContent=S.hist.length?('Dans le plan : '+qW+' gagnant'+(qW>1?'s':'')+' · '+qL+' perdant'+(qL>1?'s':'')+(offN?' · Hors plan : '+oW+' gagnant'+(oW>1?'s':'')+' · '+oL+' perdant'+(oL>1?'s':'')+' ('+fmtS(oS)+')':'')):'';
+    var hoff=$('hpl').checked,rvv=num('rreal'),gvv=num('greal');$('hplh').style.display=hoff?'':'none';
+    $('bw').disabled=!S.ok||(hoff?!(gvv>0):(over||!armed));$('bl').disabled=!S.ok||(hoff?!(rvv>0):(over||!armed));
+    if(hoff){$('bw').textContent=gvv>0?'Gagné hors plan '+fmtS(curGain):'Gagné hors plan : saisis le gain réel';$('bl').textContent=rvv>0?'Perdu hors plan −'+fmt(curR):'Perdu hors plan : saisis la perte réelle'}$('undo').disabled=!S.hist.length;$('fclose').disabled=!S.ok;
 
     // Carte de progression
-    var pg1='',pg2='',pg3='',wd=0,locked=c.tr&&F>=c.L-1e-6;
+    var pg1='',pg2='',pg3='',wd=0,locked=c.tr&&F>=c.L-1e-6;$('plan').style.display='none';
     if(!S.ok){
       $('pct').textContent='';$('pnlbig').textContent='—';$('prog').style.width='0%';
       pg1='En attente de la saisie du compte';
@@ -411,29 +422,36 @@ button.theme{min-height:44px;min-width:64px}
       $('fclose').textContent='Clôturer la journée';
     }else{
       var F2=(c.tr&&F<c.L)?Math.min(Math.max(F,total-c.D),c.L):F,C2=total-F2;
-      wd=wdOf(c,C2,S.d);var wraw=wdRaw(c,C2,S.d);var Mx=cushMax(c),grow=c.ws<1&&isFinite(Mx)&&C2<c.D+Mx;
+      var wdd=wiOn?(S.wdd||0):0;var wraw=Math.max(0,wdRaw(c,C2+wdd,S.d)-wdd);wd=(c.wm>0&&wraw<c.wm)?0:wraw;curWd=wd;var Mx=cushMax(c),grow=c.ws<1&&isFinite(Mx)&&C2<c.D+Mx;
+      var tgt2=isFinite(Mx)?c.D+Mx:tgt,step=C2<c.D?0:(C2<tgt?1:((c.ws<1&&C2<tgt2)?2:3)),nextT=step<=1?tgt:tgt2;
+      var pl=[['<b>Reconstruction</b> · '+fmt(c.D-C2)+' à remonter (sous '+fmt(c.D)+')','<b>Construction du coussin</b> · encore <b>'+fmt(tgt-C2)+'</b> avant le 1er retrait ('+fmt(tgt)+')','<b>Retrait partiel</b> ('+Math.round(c.ws*100)+' % du gain) · encore <b>'+fmt(tgt2-C2)+'</b> avant le palier plein ('+fmt(tgt2)+')','<b>Palier plein</b> · tout ce qui dépasse '+fmt(tgt2)+' se retire'][step]];
+      if(wd>0)pl.push((wiOn?'Retrait possible':'Retrait ce soir')+' : <b>'+fmt(wd)+'</b> brut ('+fmt(wd*c.sp)+' net)');
+      else if(wraw>0)pl.push('Retrait en attente : '+fmt(wraw)+' (minimum '+fmt(c.wm)+')');
+      if(wdd>0)pl.push('Déjà retiré aujourd’hui : '+fmt(wdd)+' brut');
+      var wb=$('wdnow');if(wiOn&&wd>0){wb.style.display='';wb.textContent='J’ai retiré '+fmt(wd)+' : mettre à jour'}else wb.style.display='none';
+      $('planB').innerHTML=pl.map(function(x){return '<div class="plan-i">'+x+'</div>'}).join('');$('plan').style.display='';
       $('pct').textContent='';
-      $('pnlbig').textContent=fmt(C)+' / '+fmt(tgt);
-      $('prog').style.width=Math.max(0,Math.min(100,C/tgt*100))+'%';
-      pg1=C>=tgt?(grow?'Coussin minimum atteint : '+Math.round(c.ws*100)+' % du gain du jour se retire, le reste fait grossir la taille':'Coussin atteint : l’excédent se retire'):(C>=c.D?'Coussin '+fmt(C-c.D)+' sur '+fmt(c.M)+' · retraits au-delà':'Sous le drawdown initial : '+fmt(c.D-C)+' à reconstruire');
-      pg2='Retrait possible ce soir : '+fmt(wd)+' brut → '+fmt(wd*c.sp)+' net pour toi ('+Math.round(c.sp*100)+' %)'+(c.wc>0&&wd>=c.wc?' · plafond de '+fmt(c.wc)+' atteint':'');
-      if(wd===0&&wraw>0)pg2='Retrait ce soir : 0 $ · '+fmt(wraw)+' possibles, sous le payout minimum de '+fmt(c.wm)+' : ils restent dans le coussin';
-      if(c.mx>0)pg2+=' · taille ≈ '+Math.max(1,Math.round(R/c.rm))+' micros sur '+c.mx+(isFinite(Mx)?(R>=rmaxOf(c)?' (risque max atteint)':' (risque max '+fmt(rmaxOf(c))+' à '+fmt(c.D+Mx)+' de drawdown restant)'):'');
+      $('pnlbig').textContent=fmt(C)+' / '+fmt(nextT);
+      $('prog').style.width=Math.max(0,Math.min(100,step<=1?C/tgt*100:(step===2?(C-tgt)/(tgt2-tgt)*100:100)))+'%';
+      pg1='';
+      pg2='';
       if(c.tr)pg3=locked?'Drawdown verrouillé':'Verrouillage dans '+fmt(c.L-F)+' de gain à la clôture : pas de retrait avant';
       $('fclose').textContent='Clôturer la journée'+(wd>0?' et retirer '+fmt(wd)+' (net '+fmt(wd*c.sp)+')':'');
     }
     $('adjD').style.display=S.ok?'':'none';
-    $('pg1').textContent=pg1+(S.ok&&l20.length?' · '+w20+'/'+l20.length+' gagnants (séance)':'');$('pg2').textContent=pg2;$('pg3').textContent=pg3;
+    $('pg1').textContent=(pg1+(S.ok&&l20.length?' · '+w20+'/'+l20.length+' gagnants (séance)':'')).replace(/^ · /,'');$('pg2').textContent=pg2;$('pg3').textContent=pg3;
 
     // Bandeau
     var rv2=c.rr<1.25?'RR trop bas : passe':(c.rr<1.5?'RR limite : meilleur setup seulement':'RR net suffisant');
     var cls,t,s;
     if(S.ok&&C>0&&dllHit){cls='no';t='LIMITE DE PERTE DU JOUR ATTEINTE';s='Perte du jour '+fmt(S.d)+' (limite '+fmt(c.dl)+') : la plateforme bloque, reprends demain'}
     else if(S.ok&&C<=0){cls='no';t=isEval?'COMPTE PERDU':'COMPTE LIQUIDÉ';s='Repars sur un nouveau compte, même plan'}
-    else if(inPause){var ps=Math.ceil(pRem/1000);cls='no';t='PAUSE '+Math.floor(ps/60)+':'+('0'+(ps%60)).slice(-2)+'<br>VERROUILLE TON COMPTE';s=c.ml+' pertes d’affilée. Sur ta plateforme de trading, clique sur le verrouillage du compte pour '+c.pm+' min, sans réfléchir. Puis éloigne-toi de l’écran.'}
+    else if(S.ok&&offN>=OFFMAX){cls='no';t='STOP : '+offN+' TRADES HORS PLAN';s='Ferme la plateforme pour aujourd’hui. Pas de revanche : demain, repars sur le plan et note ce qui t’a fait dévier.'}
+    else if(inPause){var ps=Math.ceil(pRem/1000);cls='no';t='PAUSE '+Math.floor(ps/60)+':'+('0'+(ps%60)).slice(-2)+(pauseWhy==='off'?'<br>DÉRIVE ENREGISTRÉE':'<br>VERROUILLE TON COMPTE');s=(pauseWhy==='off'?((S.lastOff&&S.lastOff.why==='risque dépassé')?'Perte de '+fmt(S.lastOff.r)+' au lieu des '+fmt(S.lastOff.p)+' proposés. ':'Trade hors plan enregistré. '):c.ml+' pertes d’affilée. ')+'Sur ta plateforme de trading, clique sur le verrouillage du compte pour '+c.pm+' min, sans réfléchir. Puis éloigne-toi de l’écran.'+(pauseWhy==='off'?' À ton retour, réponds : pourquoi suis-je entré ?':'')}
+    else if(S.ok&&S.needAck){var lo=S.lastOff||{};cls='no';t='DÉRIVE ENREGISTRÉE';s=lo.why==='risque dépassé'?('Perte de '+fmt(lo.r)+' au lieu des '+fmt(lo.p)+' proposés : le risque a dépassé le plan. Lève-toi, revois ton stop, note pourquoi. Coche la case pour reprendre.'):(lo.loss?'Perte hors plan : risque de tilt. Lève-toi, marche 5 minutes, puis note pourquoi tu es entré. Coche la case pour reprendre.':'Un gain hors plan renforce le mauvais réflexe. Lève-toi, reviens, note pourquoi tu es entré. Coche la case pour reprendre.')}
     else if(!S.ok){cls='no';t='SAISIS TON COMPTE';s='Recopie le drawdown restant et le gain cumulé affichés par ta prop firm, puis valide'}
     else if(inWin){cls='no';t='HORS FENÊTRE : NE TRADE PAS';s='Open US · clôture ou protège ta position · reprise à '+hhmm(c.be)+' (dans '+minsLeft+' min)'}
-    else if(tiny&&!armed){cls='no';t='ZONE CRITIQUE';s='Il reste '+fmt(C)+' de drawdown : risque plafonné à 20 % ('+fmt(R)+'). Seuls les setups dont le stop tient dans '+Math.floor(R/c.tv)+' ticks avec 1 micro passent.'}
+    else if(tiny&&!armed){cls='no';t='ZONE CRITIQUE';s='Il reste '+fmt(C)+' de drawdown : risque plafonné à 20 % ('+fmt(R)+'). Seuls les setups dont le stop tient dans '+(Math.floor(R/c.tv)/4)+' points avec 1 micro passent.'}
     else if(passed){cls='go';t='OBJECTIF ATTEINT';s=(c.cs>0||c.md>1)?'Clôture la journée pour valider':'Tu t’arrêtes'}
     else if(alert20){cls='no';t='STATS DÉGRADÉES';s=w20+' gagnants sur les 20 derniers trades (moins de 55 %) : pause et analyse avant de continuer'}
     else if(isEval&&total>=c.T&&!daysOk){cls='mid';t='PROFIT OK, JOURS MANQUANTS';s=nt?'Clôture la journée, reprends demain (min '+c.md+' jours)':'Un seul trade au risque minimal ('+fmt(c.rm)+') pour valider ce jour'}
@@ -445,20 +463,22 @@ button.theme{min-height:44px;min-width:64px}
     else if(c.rr<1.25){cls='no';t='PASSE';s=rv2}
     else if(c.rr<1.5){cls='mid';t='TOLÉRANCE';s=rv2}
     else if(!armed){cls='mid';t='EN ATTENTE DU SETUP';s='Risque prêt : '+fmt(R)+' · patiente, valide seulement quand le setup est complet'}
-    else{cls='go';t='GO';s='Setup validé : stop et cible AVANT l’entrée, risque '+fmt(R)+(nmic>=1?' · '+nmic+' '+cn+(nmic>1?'s':''):'')}
+    else{cls='go';t='GO';s='Setup validé : stop et cible AVANT l’entrée, risque '+fmt(R)}
     var b=$('banner');b.className=cls;b.innerHTML=t+'<small>'+s+'</small>';
 
-    var L=['<li>'+c.ml+' pertes d’affilée : verrouille le compte de trading sur la plateforme pendant '+c.pm+' min, puis éloigne-toi de l’écran.</li>',(isFinite(c.mt)?'<li>'+c.mt+' trades maximum par jour.</li>':'<li>Pas de limite de trades par jour.</li>'),'<li>Aucun trade de '+hhmm(c.bs)+' à '+hhmm(c.be)+' (Open US).</li>','<li>Stop et cible posés avant l’entrée.</li>','<li>Jamais de taille plus grande après une perte.</li>'];
+    var L=['<li>'+c.ml+' pertes d’affilée : verrouille le compte de trading sur la plateforme pendant '+c.pm+' min, puis éloigne-toi de l’écran.</li>',(isFinite(c.mt)?'<li>'+c.mt+' trades maximum par jour.</li>':'<li>Pas de limite de trades par jour.</li>'),'<li>Aucun trade de '+hhmm(c.bs)+' à '+hhmm(c.be)+' (Open US).</li>','<li>Stop et cible posés avant l’entrée.</li>','<li>Jamais de taille plus grande après une perte.</li>','<li>Trade hors plan : coche « hors plan » et saisis le montant réel. Pause de '+c.pm+' min, puis note pourquoi tu es entré avant de reprendre. '+OFFMAX+' trades hors plan : tu t’arrêtes pour la journée.</li>'];
     if(isEval&&c.cs>0)L.push('<li>Objectif du jour atteint : tu t’arrêtes (meilleur jour ≤ '+c.cs+' % du gain cumulé).</li>');
-    if(isEval)L.push('<li>Objectif atteint : tu t’arrêtes.</li>');else L.push('<li>Fin de journée : clôture et retire l’excédent.</li>');
+    if(isEval)L.push('<li>Objectif atteint : tu t’arrêtes.</li>');else{L.push(PRE[acct].wi?'<li>Retire dès que l’outil affiche un retrait possible (minimum '+fmt(c.wm)+'), plusieurs fois par jour si besoin : exactement le montant affiché, puis clique « J’ai retiré ».</li>':'<li>Fin de journée : clôture dans l’outil et retire exactement le montant affiché, pas un dollar de plus.</li>');L.push('<li>Après une perte : même taille ou plus petite, jamais plus grande. Une journée perdante ne donne aucun retrait.</li>');L.push('<li>Un setup dont le stop exige plus de '+fmt(rpOf(c))+' de risque : réduis le nombre de contrats, n’élargis pas le risque.</li>');L.push('<li>Revue toutes les 20 trades, hors séance : si 3 trades ou plus ont demandé plus de '+fmt(rpOf(c))+' à pleine taille, monte le risque max en position pleine de 50 $ (réglages), ce qui relève le coussin plein de 500 $.</li>')}
     $('rules').innerHTML=L.join('');
 
     var blocked=c.rr<1.25;
     $('gate').style.display=over?'none':'';
-    $('gok').style.display=armed?'none':'';$('gok').disabled=blocked||inWin||inPause||stopTooWide;
-    $('gok').textContent=inPause?'Pause en cours : pas d’entrée':inWin?'Hors fenêtre : pas d’entrée avant '+hhmm(c.be):(blocked?'RR trop bas : pas d’entrée':(stopTooWide?'Stop trop large pour le risque : pas d’entrée':'✓ Setup complet et valide'));
+    $('gok').style.display=armed?'none':'';$('ackL').style.display=S.needAck?'':'none';$('ack').disabled=inPause;$('gok').disabled=blocked||inWin||inPause||S.needAck;
+    $('gok').textContent=inPause?'Pause en cours : pas d’entrée':S.needAck?'Avant de reprendre : coche la case ci-dessus':inWin?'Hors fenêtre : pas d’entrée avant '+hhmm(c.be):(blocked?'RR trop bas : pas d’entrée':'✓ Setup complet et valide');
     $('gno').style.display=armed?'':'none';
     $('gst').textContent=armed?('Validé à '+S.at+' : pose stop et cible avant d’entrer, risque '+fmt(R)):('Séance : '+S.nv+' validés · '+S.nc+' annulés (patience)');
+    var cmx=cushMax(c);S.full=!!(S.ok&&!isEval&&isFinite(cmx)&&C>=c.D+cmx-1e-6);
+    $('carryN').textContent=(!S.ok&&S.carry)?('Reprise de la séance du '+S.carry.slice(8,10)+'/'+S.carry.slice(5,7)+' : clôture appliquée, retraits non comptés. Compare avec ta prop firm, corrige si besoin, puis valide.'):'';
     persist();
   }
 
@@ -469,8 +489,8 @@ button.theme{min-height:44px;min-width:64px}
 
   $('sok').addEventListener('click',function(){
     var o=readState(cfg());if(o.err.length)return;var v=o.v;
-    S.P=v.P;S.F=v.F;S.d=v.d0;S.t0=Math.max(0,v.t0-S.hist.length);S.days0=v.days;S.best0=v.best;S.built=v.built;
-    S.ok=true;S.known=true;S.armed=false;mem[key()]=S;render();
+    S.P=v.P;S.F=v.F;S.d=v.d0;S.t0=Math.max(0,v.t0-S.hist.length);S.days0=v.days;S.best0=v.best;S.built=v.built;S.wdd=v.wdd;
+    S.ok=true;S.known=true;S.armed=false;S.carry='';mem[key()]=S;render();
   });
   $('reset').addEventListener('click',function(){
     var c=cfg();S=blank();mem[key()]=S;
@@ -478,22 +498,25 @@ button.theme{min-height:44px;min-width:64px}
     $('sd0').value=0;$('st0').value=0;$('sdays').value=0;$('sbest').value=0;$('sbuilt').checked=false;
     $('rreal').value='';$('greal').value='';$('gday').value='';render();
   });
+  $('ano').addEventListener('input',function(){accN[key()]=$('ano').value.trim();render()});
   STF.forEach(function(id){var f=function(){S.ok=false;S.armed=false;render()};$(id).addEventListener('input',f);$(id).addEventListener('change',f)});
 
-  $('bw').addEventListener('click',function(){S.d+=curGain;S.hist.push(curGain);S.armed=false;S.log.push(1);$('spt').value='';$('rreal').value='';$('greal').value='';fillFields();render()});
-  $('bl').addEventListener('click',function(){S.d-=curR;S.hist.push(-curR);S.hr[S.hist.length-1]=curRed;S.hp[S.hist.length-1]=curP;S.armed=false;S.log.push(0);$('spt').value='';if(lossRun()>=cfg().ml)pauseUntil=Date.now()+cfg().pm*60000;$('rreal').value='';$('greal').value='';fillFields();render()});
-  $('undo').addEventListener('click',function(){if(S.hist.length){var u=S.hist.pop();S.hr.length=S.hist.length;S.hp.length=S.hist.length;S.d-=u;if(S.log.length)S.log.pop();if(u<0)pauseUntil=0;fillFields();render()}});
+  function offOf(loss){var off=$('hpl').checked,why=off?'hors plan':'';if(loss&&curR>curP*1.1+0.5){off=true;if(!why)why='risque dépassé'}return {off:off,why:why,loss:loss,r:curR,p:curP}}
+  function afterOff(o){S.off.push(o.off?1:0);S.offr.push(o.why);if(o.off){S.needAck=true;S.lastOff=o;pauseUntil=Date.now()+cfg().pm*60000;pauseWhy='off'}$('hpl').checked=false;$('ack').checked=false}
+  $('bw').addEventListener('click',function(){var o=offOf(false);S.d+=curGain;S.hist.push(curGain);S.armed=false;S.log.push(1);$('rreal').value='';$('greal').value='';afterOff(o);fillFields();render()});
+  $('bl').addEventListener('click',function(){var o=offOf(true);S.d-=curR;S.hist.push(-curR);S.hr[S.hist.length-1]=curRed;S.hp[S.hist.length-1]=curP;S.armed=false;S.log.push(0);if(lossRun()>=cfg().ml){pauseUntil=Date.now()+cfg().pm*60000;pauseWhy='loss'}$('rreal').value='';$('greal').value='';afterOff(o);fillFields();render()});
+  $('undo').addEventListener('click',function(){if(S.hist.length){var u=S.hist.pop();S.hr.length=S.hist.length;S.hp.length=S.hist.length;var wo=S.off.pop();S.offr.pop();if(wo){S.needAck=false;pauseUntil=0}S.d-=u;if(S.log.length)S.log.pop();if(u<0)pauseUntil=0;fillFields();render()}});
+  $('ack').addEventListener('change',function(){if($('ack').checked){S.needAck=false;$('ack').checked=false}render()});
   $('fclose').addEventListener('click',function(){
     if(!S.ok)return;var c=cfg(),nt=S.t0+S.hist.length;
     if(nt>0){S.days0++;S.best0=Math.max(S.best0,S.d)}
     S.P+=S.d;
     if(c.tr&&S.F<c.L)S.F=Math.min(Math.max(S.F,S.P-c.D),c.L);
-    if(phase==='fund'){var cc=S.P-S.F;if(cc>=c.D+c.M-1e-6)S.built=true;S.P-=wdOf(c,cc,S.d)}
-    S.d=0;S.t0=0;S.hist=[];S.hr=[];S.hp=[];S.armed=false;S.nv=0;S.nc=0;$('rreal').value='';$('greal').value='';$('gday').value='';
+    if(phase==='fund'){var cc=S.P-S.F;if(cc>=c.D+c.M-1e-6)S.built=true;var wd2=PRE[acct].wi?(S.wdd||0):0,wr=Math.max(0,wdRaw(c,cc+wd2,S.d)-wd2);S.P-=(c.wm>0&&wr<c.wm)?0:wr}
+    S.d=0;S.wdd=0;S.off=[];S.offr=[];S.needAck=false;S.lastOff=null;$('hpl').checked=false;$('ack').checked=false;S.t0=0;S.hist=[];S.hr=[];S.hp=[];S.armed=false;S.nv=0;S.nc=0;$('rreal').value='';$('greal').value='';$('gday').value='';
     fillFields();render();
   });
-  $('cmi').addEventListener('click',function(){ctype='micro';try{localStorage.setItem('plan17ct',ctype)}catch(e){}render()});
-  $('cmn').addEventListener('click',function(){ctype='mini';try{localStorage.setItem('plan17ct',ctype)}catch(e){}render()});
+  $('wdnow').addEventListener('click',function(){if(!S.ok||!(curWd>0))return;S.P-=curWd;S.wdd=(S.wdd||0)+curWd;fillFields();render()});
   $('adjok').addEventListener('click',function(){
     var v=num('adj');if(!S.ok||isNaN(v))return;var C=S.P+S.d-S.F,dl=v-C;
     S.d+=dl;$('adjst').textContent='Drawdown ajusté de '+fmtS(dl)+' (imputé au gain du jour).';fillFields();render();
@@ -503,7 +526,7 @@ button.theme{min-height:44px;min-width:64px}
     $('spro').value=r2(S.P+S.d+dl);$('sd0').value=r2(S.d+dl);render()});
   $('gok').addEventListener('click',function(){var t=new Date(),z=function(n){return ('0'+n).slice(-2)};S.armed=true;S.nv++;S.at=z(t.getHours())+':'+z(t.getMinutes())+':'+z(t.getSeconds());render()});
   $('gno').addEventListener('click',function(){S.armed=false;S.nc++;S.nv=Math.max(0,S.nv-1);render()});
-  CFG.concat(['gday','rreal','greal','tr','spt']).forEach(function(id){$(id).addEventListener('input',render);$(id).addEventListener('change',render)});
+  CFG.concat(['gday','rreal','greal','tr','hpl']).forEach(function(id){$(id).addEventListener('input',render);$(id).addEventListener('change',render)});
   $('theme').addEventListener('click',function(){
     var r=document.documentElement,dark=r.getAttribute('data-theme')==='dark'||(!r.getAttribute('data-theme')&&window.matchMedia('(prefers-color-scheme: dark)').matches);
     r.setAttribute('data-theme',dark?'light':'dark');
@@ -512,7 +535,7 @@ button.theme{min-height:44px;min-width:64px}
   // Seuls les réglages (et une pause en cours) sont conservés ; jamais l'état du compte.
   var migDone=false;
   try{var st=JSON.parse(localStorage.getItem('plan17')||'null');
-    if(st){acct=st.acct||'sig';phase=st.phase||'eval';cfgs=st.cfgs||{};pauseUntil=+st.pu||0;migDone=+st.mig>=44}
+    if(st){acct=st.acct||'sig';phase=st.phase||'eval';cfgs=st.cfgs||{};pauseUntil=+st.pu||0;pauseWhy=st.pw||'loss';migDone=+st.mig>=44;mem=(st.mem&&typeof st.mem==='object')?st.mem:{};accN=(st.an&&typeof st.an==='object')?st.an:{}}
     else{var o=JSON.parse(localStorage.getItem('planv3')||'null');
       if(o&&o.slots){Object.keys(o.slots).forEach(function(k){var i=(o.slots[k]||{}).inp;if(i){delete i.gday;cfgs[k]=i}});acct=o.acct||'sig';phase=o.phase||'eval'}}
   }catch(e){}
@@ -529,9 +552,36 @@ button.theme{min-height:44px;min-width:64px}
   try{var rf2=cfgs.rap_fund;if(rf2&&String(rf2.mm)==='4000')rf2.mm='1000'}catch(e){}
   ['rap_eval','rap_fund'].forEach(function(k){try{var x=cfgs[k];if(x&&String(x.rm)==='200')x.rm='100'}catch(e){}});
   }
-  try{if(localStorage.getItem('plan17ct')==='mini')ctype='mini'}catch(e){}
   if(!PRE[acct])acct='sig';if(phase!=='eval'&&phase!=='fund')phase='eval';
-  var VERSION='v44',BUILD='06/12/2026';
+  var VERSION='v51',BUILD='09/12/2026';
+  // ===== Reprise de séance (v50) =====
+  // Même jour : l'état est restauré tel quel (série de trades comprise).
+  // Autre jour : évaluation et construction du coussin → on reprend les cumuls (clôture appliquée) à valider ; coussin plein en financé → départ à zéro.
+  function cfgOf(k){var a=k.split('_'),p=PRE[a[0]]?preset(a[0],a[1]):null;if(!p)return null;var o=cfgs[k]||{},n=function(i){var v=parseFloat(String(o[i]).replace(',','.'));return isNaN(v)?p[i]:v};return {tr:o.tr===undefined?!!p.tr:!!+o.tr,L:n('lk'),D:n('dd'),M:n('mm')}}
+  function carryDay(k,x,td){var c=cfgOf(k);if(!c)return false;var nt=(+x.t0||0)+x.hist.length;
+    if(x.known&&(nt>0||x.d)){if(nt>0){x.days0++;x.best0=Math.max(x.best0,x.d)}x.P+=x.d;if(c.tr&&x.F<c.L)x.F=Math.min(Math.max(x.F,x.P-c.D),c.L);if(/_fund$/.test(k)&&x.P-x.F>=c.D+c.M-1e-6)x.built=true}
+    var was=x.dy;x.d=0;x.wdd=0;x.off=[];x.offr=[];x.needAck=false;x.lastOff=null;x.t0=0;x.hist=[];x.hr=[];x.hp=[];x.log=[];x.armed=false;x.nv=0;x.nc=0;x.at='';x.ok=false;x.dy=td;x.carry=x.known?was:'';return true}
+  (function(){var td=todayP(),b=blank();Object.keys(mem).forEach(function(k){var x=mem[k];
+    if(!x||typeof x!=='object'||!Array.isArray(x.hist)||!PRE[k.split('_')[0]]){delete mem[k];return}
+    Object.keys(b).forEach(function(f){if(x[f]===undefined)x[f]=b[f]});
+    if(x.dy&&x.dy!==td){if(x.full||!carryDay(k,x,td))delete mem[k]}
+    else x.keep=!!x.ok})})();
+  // ===== Sauvegarde : export / import =====
+  function bkMsg(t){$('bkn').textContent=t}
+  function bkText(){return JSON.stringify({app:'tiens-le-cap',v:VERSION,at:new Date().toISOString(),day:todayP(),data:stateObj()})}
+  function doImport(txt){var o;try{o=JSON.parse(txt)}catch(e){bkMsg('Fichier illisible.');return}
+    if(!o||o.app!=='tiens-le-cap'||!o.data||typeof o.data.cfgs!=='object'){bkMsg('Ce n’est pas une sauvegarde de Tiens le Cap.');return}
+    if(!confirm('Remplacer les données de cet appareil par la sauvegarde du '+String(o.day||'').split('-').reverse().join('/')+' ('+(o.v||'?')+') ?'))return;
+    try{localStorage.setItem('plan17',JSON.stringify(o.data));}catch(e){bkMsg('Stockage du navigateur indisponible.');return}
+    location.reload()}
+  $('exp').addEventListener('click',function(){var t=bkText(),n='tiens-le-cap-'+todayP()+'.json';
+    try{var f=new File([t],n,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Tiens le Cap'}).catch(function(){});return}}catch(e){}
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download=n;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);bkMsg('Fichier '+n+' exporté.')});
+  $('cpy').addEventListener('click',function(){var t=bkText();if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){bkMsg('Sauvegarde copiée dans le presse-papiers.')},function(){bkMsg('Copie refusée par le navigateur.')});else bkMsg('Copie indisponible : utilise Exporter.')});
+  $('imp').addEventListener('click',function(){$('impf').value='';$('impf').click()});
+  $('impf').addEventListener('change',function(){var f=$('impf').files&&$('impf').files[0];if(!f)return;var r=new FileReader();r.onload=function(){doImport(String(r.result))};r.readAsText(f)});
+  $('pst').addEventListener('click',function(){if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(doImport,function(){bkMsg('Lecture du presse-papiers refusée.')});else bkMsg('Coller indisponible : utilise Importer un fichier.')});
+
   // ===== Fiche intégrée : règles des comptes + méthode (l'outil est autoportant) =====
   var RULES={
     sig:{nom:"Signature 10K",src:"fiche prop firm, capture du 01/12/2026",
@@ -547,16 +597,16 @@ button.theme{min-height:44px;min-width:64px}
       fund:[["Drawdown max","1 000 $, EOD suiveur"],["Limite de perte du jour","aucune"],["Position max","2 contrats, micro scaling 10:1 (= 20 micros)"],["Plafond de gain du jour","—"],["Consistance","aucune"],["Scaling","non"],["Inactivité","non visible sur la fiche"]],
       pay:[["Fréquence","quotidienne, dès le 1er jour tradé"],["Payout minimum","500 $"],["Partage trader","90 %"],["Frais d’activation","0 $"],["Profit net entre deux payouts","250 $ (non modélisé)"],["Buffer requis","1 100 $ (≈ drawdown + 100 $). Le coussin minimum de l’outil (500 $) est un choix plus prudent"]]}
   };
-  var LAB={dd:"Drawdown initial $",tt:"Objectif de profit $",tr:"Drawdown suiveur EOD (1 = oui)",lk:"Verrouillage (+$)",cs:"Consistance max %",md:"Jours minimum",gp:"Gain visé par jour (% objectif)",mm:"Coussin minimum $",fg:"Risque croisière % du drawdown restant",gb:"Risque pendant la construction du coussin %",rm:"Risque minimal par trade $",sp:"Part du trader au payout %",mx:"Taille max (micros)",ws:"Part du gain du jour retirée %",wc:"Retrait max par jour $",tv:"Valeur du tick, 1 micro $",wm:"Retrait minimum $",dl:"Limite de perte du jour $",rx:"Risque max éval (consistance) %",r0:"Risque de départ % du drawdown initial",r1:"Risque une fois en gain %",rs:"Gain réel moyen par trade gagné (R)",ml:"Pertes d’affilée max",pm:"Pause (min)",mt:"Trades max par jour (0 = illimité)",bs:"Interdit dès (Paris)",be:"Reprise à (Paris)"};
-  var KEYS=["dd","tt","tr","lk","cs","md","gp","mm","fg","gb","rm","sp","mx","ws","wc","wm","tv","dl","rx","r0","r1","rs","ml","pm","mt","bs","be"];
+  var LAB={dd:"Drawdown initial $",tt:"Objectif de profit $",tr:"Drawdown suiveur EOD (1 = oui)",lk:"Verrouillage (+$)",cs:"Consistance max %",md:"Jours minimum",gp:"Gain visé par jour (% objectif)",mm:"Coussin minimum $",fg:"Risque croisière % du drawdown restant",gb:"Risque pendant la construction du coussin %",rm:"Risque minimal par trade $",sp:"Part du trader au payout %",mx:"Taille max (micros)",rp:"Risque max en position pleine $",ws:"Part du gain du jour retirée %",wc:"Retrait max par jour $",tv:"Valeur du tick, 1 micro $",wm:"Retrait minimum $",dl:"Limite de perte du jour $",rx:"Risque max éval (consistance) %",r0:"Risque de départ % du drawdown initial",r1:"Risque une fois en gain %",rs:"Gain réel moyen par trade gagné (R)",ml:"Pertes d’affilée max",pm:"Pause (min)",mt:"Trades max par jour (0 = illimité)",bs:"Interdit dès (Paris)",be:"Reprise à (Paris)"};
+  var KEYS=["dd","tt","tr","lk","cs","md","gp","mm","fg","gb","rm","sp","mx","rp","ws","wc","wm","tv","dl","rx","r0","r1","rs","ml","pm","mt","bs","be"];
   var METH=[
-   ["Principe","L’outil ne mémorise jamais l’état d’un compte. Avant chaque séance, on recopie ce qu’affiche la prop firm : drawdown restant et gain cumulé depuis l’ouverture, plus si besoin le gain du jour, les trades du jour, les jours déjà tradés, le meilleur jour (consistance) et la case « coussin atteint » (financé). On valide, puis l’outil calcule. Seuls les réglages par compte et par phase, ainsi qu’une pause en cours, sont gardés dans le navigateur (localStorage, clé plan17). Aucune synchronisation entre appareils."],
+   ["Principe","Avant chaque séance, on recopie ce qu’affiche la prop firm : drawdown restant et gain cumulé depuis l’ouverture, plus si besoin le gain du jour, les trades du jour, les jours déjà tradés, le meilleur jour (consistance) et la case « coussin atteint » (financé). On valide, puis l’outil calcule. Depuis la v50, le navigateur garde (localStorage, clé plan17) : les réglages par compte et par phase, les numéros de compte, une pause en cours et l’état de la séance (série de trades comprise). Aucune synchronisation entre appareils : le bouton Exporter / Importer (fichier, presse-papiers) sert à changer d’appareil ou à récupérer les données."],
    ["Drawdown","Drawdown restant = ce qu’on peut encore perdre avant de perdre le compte. Gain cumulé = P&L total depuis l’ouverture. Statique : drawdown restant = drawdown initial + gain cumulé. Suiveur EOD : le plancher suit le meilleur gain cumulé en clôture de journée (plancher = meilleur gain de clôture − drawdown initial), plafonné par le verrouillage (+100 $ sur Rapide), et ne bouge pas en cours de journée ; drawdown restant = gain cumulé − plancher. Dans le code, le plancher F est exprimé en gain cumulé et déduit de la saisie : F = gain cumulé − drawdown restant. À la clôture : F = min(max(F, gain − drawdown initial), verrouillage)."],
    ["Risque par trade (évaluation sans consistance, ex. Signature)","Au départ : r0 % du drawdown initial (20 % = 100 $). Une fois en gain : max(départ, r1 % du drawdown restant) (20 %). Près de l’objectif : réduit à reste à gagner ÷ gain réel moyen (1,8 R), sans descendre sous le risque minimal."],
    ["Risque par trade (évaluation avec consistance, ex. Rapide)","Objectif du jour = gp % de l’objectif (30 % = 900 $, la consistance max ; modifiable dans le champ « Objectif du jour »). Risque = (objectif du jour − gain du jour) ÷ 1,8 R, borné par rx % du drawdown restant (15 %) et par ce qui reste avant le plafond de consistance. L’objectif du jour atteint, on clôture. Le dernier jour, l’objectif devient le reste à gagner. Jours minimum : si le profit est atteint trop tôt, un seul trade au risque minimal valide le jour."],
    ["Risque par trade (financé)","g % du drawdown restant (10 %, soit environ un demi-Kelly), avec le même pourcentage pendant et après la construction du coussin."],
-   ["Plafonds communs","Risque minimal par trade (1 micro × stop habituel). Jamais plus de 20 % du drawdown restant (bandeau ZONE CRITIQUE quand ce plafond passe sous le risque minimal). Jamais de taille plus grande après une perte à taille normale : le plafond est le risque prévu du trade perdu (ou sa perte réelle si elle est plus grande), pas une petite perte réelle ; il ne s’applique pas si ce trade avait été réduit (fin d’objectif, stop serré, etc.). Un bandeau l’indique quand il plafonne. Taille max × risque minimal. Limite de perte du jour si le plan en a une. Le gain probable = risque × RR du setup ; le gain réel moyen (1,8 R) ne sert qu’à dimensionner le risque."],
-   ["Taille de position","On saisit le stop technique en ticks. Nombre de contrats = partie entière de risque ÷ (ticks × valeur du tick × contrat). Calcul entièrement en micros (0,50 $ le tick) ou en minis (5 $ le tick, 1 mini = 10 micros), jamais mélangé. La taille max (en micros) est respectée. Si 1 contrat dépasse déjà le risque : « stop trop large », entrée bloquée."],
+   ["Plafonds communs","Risque minimal par trade (1 micro × stop habituel). Jamais plus de 20 % du drawdown restant (bandeau ZONE CRITIQUE quand ce plafond passe sous le risque minimal). Jamais de taille plus grande après une perte à taille normale : le plafond est le risque prévu du trade perdu (ou sa perte réelle si elle est plus grande), pas une petite perte réelle ; il ne s’applique pas si ce trade avait été réduit (fin d’objectif, stop serré, etc.). Un bandeau l’indique quand il plafonne. Risque max en position pleine (réglage rp ; par défaut taille max × risque minimal, 200 $ sur le Signature financé). Limite de perte du jour si le plan en a une. Le gain probable = risque × RR du setup ; le gain réel moyen (1,8 R) ne sert qu’à dimensionner le risque."],
+   ["Taille de position","L’outil donne le risque proposé en dollars. Le nombre de contrats se déduit sur la plateforme à partir du stop posé sur la structure : contrats = partie entière de risque ÷ (ticks du stop × valeur du tick), plafonné à la taille max. Depuis la v51, il n’y a plus de champ « stop technique » ni de bascule micro / mini dans l’outil."],
    ["Financé : coussin et retraits","Coussin minimum M. Excédent = drawdown restant − (drawdown initial + M). Tant que la taille max n’est pas atteinte (coussin max = risque max ÷ g − drawdown initial), on retire ws % du gain du jour et le reste fait grossir le drawdown restant, donc la taille. Une fois la taille max atteinte, tout l’excédent se retire. Retrait minimum (rien sous ce montant, la somme reste), retrait max par jour, net = brut × part du trader. Un retrait diminue le drawdown restant du montant brut. Une journée perdante ne déclenche aucun retrait."],
    ["Discipline","Setup validé avant le GO, stop et cible posés avant l’entrée. Pertes d’affilée max → pause avec verrouillage du compte sur la plateforme. Fenêtre interdite à l’ouverture US (15:20 à 15:45 Paris). Moins de 11 gagnants sur 20 trades → STATS DÉGRADÉES. Trades max par jour. Objectif atteint → on s’arrête."],
    ["Calibrage (simulations Monte-Carlo)","Hypothèses : gain réel moyen 1,8 R, 50 % de trades gagnants (45 % et 55 % en test de robustesse), 3 trades par jour, retrait chaque soir. Résultats théoriques, utiles surtout pour comparer les réglages entre eux. Financé : Kelly complet ≈ 22 % à 50 % de gagnants, donc risque de 10 % (demi-Kelly). Évaluation Signature : 20 % au lieu de 30 % divise les échecs par 8 (0,2 % contre 1,6 %) pour 3 trades de plus. Évaluation Rapide : risque max 15 %, validation en 7 jours médians. Rapide : risque minimal 100 $ au lieu de 200 $ (comptes perdus en financé : 5 % → 0,5 %). Financé Rapide sans limite du jour : coussin progressif environ 160 000 $ retirés sur 120 jours (1er payout jour 17) contre environ 73 000 $ avec un coussin fixe de 5 000 $ (jour 24). Financé Signature : coussin 1 000 $ progressif environ 42 000 $ contre 23 000 $."],
@@ -565,7 +615,11 @@ button.theme{min-height:44px;min-width:64px}
    ["Coussins et autres leviers testés (05/12/2026)","Le coussin minimum change très peu le résultat. Rapide 25K à 500 / 1 100 / 1 500 $ : compte perdu identique (0,01 % à 50 % de gagnants, 3,9 % avec 20 % INCOMPLET, 0,9 % à 45 %), 1er payout jour 23 à 24. Rapide 50K à 1 000 / 2 100 / 3 000 $ : 0,01 % / 3,0 % / 0,5 %, jour 17 à 20. Signature, coussin cible (drawdown restant) à 1 500 / 3 500 / 5 000 / 6 500 / 10 000 $ : retraits bruts 17 900 / 33 200 / 41 700 / 46 200 / 46 500 $ sur 120 jours à 50 % et 1,8 R, plateau au-delà de 5 000 à 6 500 $. Autres leviers testés sur le Signature financé (45 à 50 % de gagnants), non retenus : limite de perte du jour fixe de 100 à 300 $ (retraits ÷ 2 à ÷ 8, ruine inchangée) ; risque minimal plus bas (moins de ruine mais retraits −15 à −40 %) ; risque de croisière 5 % (retraits −50 %) ; profil prudent 8 % de croisière et 6 % de construction (ruine −30 % à 45 % de gagnants, retraits −7 %, 1er payout +5 jours) ; moins de trades par jour (1 trade par jour : ruine ÷ 2 mais retraits ÷ 5)."],
    ["Source des chiffres système : journal Axiom (export du 05/12/2026)","860 trades du 10/06 au 27/11/2026, périmètre SMC, HP et HP-T1 (IDM-Choch, SMC-prev, 2BB, CBO, LSI, MOC-Imbalance exclus). Système : SMC 97,5 % de gagnants (borne basse IC95 87 %), RR moyen 3,6 (médiane 3,1) ; HP 95 % (borne basse 77 %), RR 3,15 ; HP-T1 à éviter. Réel VALIDE : SMC 85 %, HP 90 %, gain moyen par gagnant 1,3 à 1,5 R, perte moyenne 0,8 R, 1 perte d’affilée max, drawdown max 1,2 R, mais historique faussé par des tailles trop grosses et des sorties anticipées : non retenu pour dimensionner. Entrées INCOMPLET : 54 % (SMC), 64 % (HP), 90 % (HP-T1), environ 85 % de pertes ; après un raté, 48 % d’entrées INCOMPLET ou hors plan contre 38 % après un gain (effet revanche). Stop système médian de 255 à 300 $ (valeurs saisies dans le journal, quantité non analysée). Objectif : se rapprocher du système, moins de trades, uniquement des entrées VALIDE."],
    ["Reproduire les simulations","Script Tiens_le_Cap_simulations.py (Python, numpy) livré avec l’outil : funded() pour le financé (Signature statique, Rapide à drawdown suiveur EOD), evaluation_signature(), échelle ECHELLE, comptes SIG, R25, R50. Hypothèses : trades indépendants, 3 trades par jour, retrait chaque soir, pas de frais ni de plafond de gain du jour, perte = 1 R, montants bruts avant partage du trader. Contrôle : Signature financé à 50 % et 1,8 R donne environ 41 800 $ et un 1er payout au jour 15 ; évaluation Signature à 50 % et 1,8 R : 99 % de réussite, 6 jours médians. L’évaluation Rapide (avec consistance) n’a pas été re-simulée sur l’échelle (calibrée en v36 : 97 à 100 % de réussite à 45–50 %)."],
-   ["Ajouter un compte","1) Ajouter une entrée dans PRE (réglages par défaut : dd, tt, tr, lk, cs, md, gp, mm, fg, gb, rm, sp, mx, ws, wc, tv, wm, dl) avec un libellé l. 2) Ajouter la fiche dans RULES (mêmes libellés que les comptes existants pour que le comparatif s’aligne). 3) Choisir les réglages par simulation : drawdown statique ou suiveur, objectif, consistance, limite du jour, taille max, payout minimum, partage. 4) Tester : l’outil suivi en séance et le compte ressaisi doivent donner le même risque. Le sélecteur de compte se remplit tout seul."],
+   ["Ajouter un compte","1) Ajouter une entrée dans PRE (réglages par défaut : dd, tt, tr, lk, cs, md, gp, mm, fg, gb, rm, sp, mx, rp, ws, wc, tv, wm, dl) avec un libellé l. 2) Ajouter la fiche dans RULES (mêmes libellés que les comptes existants pour que le comparatif s’aligne). 3) Choisir les réglages par simulation : drawdown statique ou suiveur, objectif, consistance, limite du jour, taille max, payout minimum, partage. 4) Tester : l’outil suivi en séance et le compte ressaisi doivent donner le même risque. Le sélecteur de compte se remplit tout seul."],
+   ["Décisions du 09/12/2026 : risque en position pleine et coussin plein","Les 5 000 $ de coussin plein de la v44 venaient de 10 micros × 50 $ de risque par micro ÷ 10 % (stop d’environ 25 points sur le MNQ), alors que les stops réels, posés sur la structure du marché, donnent environ 20 à 30 $ par micro. La v45 remplace ce calcul par un réglage direct : le risque max par trade en position pleine (rp, 200 $ sur le Signature financé). Coussin plein (drawdown restant) = rp ÷ risque de croisière : 2 000 $ avec 200 $ et 10 %. Seuil de départ des retraits inchangé à 1 500 $, 50 % du gain du jour retiré entre 1 500 et 2 000 $, tout l’excédent au-delà. Le nombre de contrats se déduit du stop : risque ÷ (ticks × valeur du tick), plafonné à la taille max. Revue toutes les 20 trades : si 3 trades ou plus ont demandé plus de rp à pleine taille, rp + 50 $ (coussin plein + 500 $). Simulations (90 jours, retrait de 50 %, 3 trades par jour, trades indépendants, net après partage de 80 %) : coussin plein 5 000 / 3 000 / 2 000 $ donne 22 984 / 16 980 / 12 656 $ à 50 % et 1,8 R ; 4 664 / 4 219 / 3 601 $ à 63 % et 0,96 R avec frais de 0,077 R ; 36 895 / 25 523 / 18 254 $ à 63 % et 1,5 R. Le compte perdu est identique quelle que soit la cible (0,02 % à 50 % et 1,8 R, 1,4 % à 45 %). Une cible basse ne coûte réellement que si le risque réel peut dépasser rp. Part du gain retirée (coussin minimum 1 000 $, cible 5 000 $, 120 jours, brut) : 0 % = 49 600 $ (1er payout j24), 25 % = 48 600 $ (j20), 50 % = 42 000 $ (j15), 100 % = 18 000 $ (j13). Choix retenu : 50 %, seuil 1 500 $, car aucun retrait avant que la taille soit suffisante. Stats du jour de validation (07/12/2026) : 63 % de gagnants, gain moyen 67 $ pour perte moyenne 70 $ (RR réalisé 0,96), frais 145 $ sur 445 $ bruts : le levier est de laisser courir les gagnants, pas le taux de réussite."],
+   ["Retraits à tout moment (Signature) : décision du 09/12/2026","Sur le Signature, la prop firm autorise les retraits à tout moment, plusieurs fois par jour, à partir de 250 $ ; sur le Rapide ils se font en fin de journée. Le Signature financé retire donc au fil de la séance : montant possible maintenant = règle du jour (part du gain du jour entre le seuil de départ et le coussin plein, tout l’excédent au-delà) calculée sur le gain du jour et le drawdown restant avant les retraits du jour, moins ce qui a déjà été retiré aujourd’hui ; rien en dessous du minimum de 250 $. Après un retrait chez la prop firm, le bouton « J’ai retiré » met à jour le drawdown restant et le compteur du jour ; après un rechargement de la page, ressaisir le retiré du jour. Simulations (90 jours, 3 trades par jour, net à 80 %) : retraits à tout moment contre fin de journée = 11 641 contre 12 241 $ à 50 % et 1,8 R, 6 011 contre 6 293 $ à 45 %, 3 474 contre 3 522 $ à 63 % et 0,96 R avec frais, 16 673 contre 17 353 $ à 63 % et 1,5 R : environ 5 % de moins (un retrait fait avant la fin de journée n’est pas rattrapé par la suite d’une journée qui se retourne, et la taille baisse en cours de séance), 1er payout un jour plus tôt, compte perdu identique. Le retrait précoce reste un choix : retirer plus tard dans la séance rapporte un peu plus."],
+   ["Trades hors plan : décision du 09/12/2026","Chaque trade enregistré peut être marqué « hors plan » (case à cocher avant d’enregistrer, avec le gain ou la perte réels saisis). Une perte réelle supérieure de plus de 10 % au risque proposé est marquée automatiquement (« risque dépassé »). Un trade hors plan, gagnant ou perdant, déclenche : une pause de la durée habituelle avec verrouillage du compte, puis un bandeau DÉRIVE ENREGISTRÉE et l’obligation de cocher « j’ai noté pourquoi je suis entré » avant de pouvoir valider un nouveau setup ; deux trades hors plan dans la journée (constante OFFMAX) arrêtent la séance. Un gain hors plan est traité comme une perte parce qu’il renforce le réflexe. L’historique de la séance les distingue (⚠, pointillés) et affiche les gagnants et perdants dans le plan contre hors plan, avec le résultat cumulé du hors plan. Justification : dans le journal du 05/12/2026, 48 % des entrées après un raté étaient INCOMPLET ou hors plan contre 38 % après un gain (effet revanche), et ces entrées perdent environ 85 % du temps. Conservé pendant la séance (rechargement ou mise à jour de l’outil)."],
+   ["Sauvegarde et reprise : décision du 09/12/2026","Même jour : l’état est restauré tel quel après un rechargement ou une mise à jour de l’outil (historique de la séance compris). Jour suivant : en évaluation et tant que le coussin n’est pas plein en financé, l’outil reprend les cumuls (gain, plancher, jours tradés, meilleur jour, coussin atteint), applique la clôture de la veille si elle n’a pas été faite (retraits non comptés) et demande de valider après comparaison avec la prop firm. Coussin plein en financé : départ à zéro, l’historique du jour n’a plus d’intérêt. Le numéro de compte se saisit une fois par compte et par phase. Exporter / Importer : fichier JSON (réglages, numéros, état des séances) ou presse-papiers ; une sauvegarde plus ancienne est traitée par les mêmes règles de reprise."],
    ["Non modélisé / à confirmer","Plafond de gain du jour Signature, profit net exigé entre deux payouts (Rapide), buffer requis 2 100 $ (coussin de l’outil plus prudent), scaling plan (aucun sur ces plans), frais et commissions (à corriger avec « Ajuster le drawdown »), inactivité de 7 jours. Jours minimum et verrouillage +100 $ du Rapide : réglages de l’outil, à confirmer avec la fiche."]
   ];
   function esc(x){return String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;")}

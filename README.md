@@ -4,13 +4,13 @@
 
 Outil de gestion du risque pour les comptes de prop firm, en phase d'**évaluation** comme en phase **financée**. Il calcule le risque à prendre sur chaque trade, surveille le drawdown et applique tes règles de discipline : fenêtre de l'Open US, pertes d'affilée, nombre de trades et objectif du jour.
 
-Version actuelle : **v44** (06/12/2026)
+Version actuelle : **v51** (09/12/2026)
 
 ---
 
 ## Installation
 
-L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v44.html`.
+L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v51.html`. Le fichier référence aussi `manifest.webmanifest`, `apple-touch-icon.png` et `icon-192.png` pour l'icône et le mode application ; s'ils sont absents, l'outil fonctionne quand même.
 
 - **Ordinateur** : ouvre le fichier dans ton navigateur.
 - **iPhone** : ouvre le fichier dans Safari, puis Partager → « Sur l'écran d'accueil ». L'icône créée lance l'outil en plein écran, sans la barre de Safari.
@@ -20,7 +20,7 @@ L'outil tient dans un seul fichier HTML : `Tiens_le_Cap_v44.html`.
 
 ## Utilisation avant chaque séance
 
-L'outil ne garde **jamais** l'état de ton compte d'une séance à l'autre, ni d'un appareil à l'autre. Avant de trader, tu recopies les chiffres affichés par ta prop firm.
+Avant de trader, tu recopies les chiffres affichés par ta prop firm. Depuis la v50, l'outil garde ta séance dans le navigateur (voir « Données conservées et sauvegarde ») : si tu recharges la page ou ouvres une nouvelle version le même jour, tu retrouves ta série de trades.
 
 1. Ouvre le bloc **Compte** en haut de la page.
 2. Choisis le **type de compte** (Signature, Rapide EOD 50K ou Rapide EOD 25K) et la **phase** (Évaluation ou Financé).
@@ -30,6 +30,7 @@ L'outil ne garde **jamais** l'état de ton compte d'une séance à l'autre, ni d
    - **Dont gain du jour ($)** et **Trades déjà faits aujourd'hui** : seulement si tu as déjà tradé aujourd'hui.
    - En **évaluation Rapide** : **Jours déjà tradés** et **Meilleur jour** (hors aujourd'hui), pour la règle de consistance.
    - En **financé** : la case **Coussin déjà atteint une fois**.
+   - Le **N° de compte** (facultatif), à saisir une fois par compte et par phase pour ne pas confondre tes comptes. Il s'affiche dans le titre du bloc Compte.
 4. Vérifie le récapitulatif et les éventuelles alertes ⚠, puis clique sur **Valider ces chiffres**.
 
 Tant que les chiffres ne sont pas validés, le bandeau affiche **SAISIS TON COMPTE** et le GO reste bloqué.
@@ -64,10 +65,25 @@ Une alerte ⚠ s'affiche quand tes chiffres ne collent pas avec tes réglages. P
 
 ## Pendant la séance
 
-1. Saisis le **RR net du setup** et le **stop technique en ticks**, donné par la structure du marché. Choisis **Micro (MNQ)** ou **Mini (NQ)** : toute la position est calculée dans ce contrat, sans dépasser le risque proposé, par exemple « 2 minis = risque réel 1 000 $ ». L'autre contrat est rappelé en dessous, pour comparer (« En micro : 24 micros = 1 200 $ »). Rappel : 1 tick vaut 0,50 $ en micro (MNQ) et 5 $ en mini (NQ), et 1 mini = 10 micros. Si même 1 micro dépasse le risque, il affiche « Stop trop large · passe » et bloque la validation.
+1. Saisis le **RR net du setup**. L'outil affiche le **risque proposé en dollars**. Le nombre de contrats se déduit sur ta plateforme à partir du stop posé sur la structure du marché : contrats = partie entière de risque ÷ (ticks du stop × valeur du tick), sans dépasser la taille max. Rappel : 1 tick vaut 0,50 $ en micro (MNQ) et 5 $ en mini (NQ), et 1 mini = 10 micros. Depuis la v51, il n'y a plus de champ « stop technique » ni de bascule Micro / Mini dans l'outil.
 2. Quand le setup est complet, clique sur **✓ Setup complet et valide**.
-3. Après le trade, clique sur **Gagné** ou **Perdu**. Tu peux corriger le risque réel ou le gain réel dans les petits champs « réel ».
+3. Après le trade, clique sur **Gagné** ou **Perdu**. Tu peux corriger le risque réel ou le gain réel dans les petits champs « réel ». Si tu es entré hors plan, coche **Trade hors plan** avant d'enregistrer (voir plus bas).
 4. En fin de journée, clique sur **Clôturer la journée**. Sur un drawdown suiveur, l'outil recalcule alors le drawdown. En financé, il affiche le montant à retirer.
+
+### Trades hors plan
+
+Chaque trade enregistré peut être marqué **hors plan** (case à cocher avant d'enregistrer, avec le gain ou la perte réels saisis). Une perte réelle supérieure de plus de 10 % au risque proposé est marquée automatiquement (« risque dépassé »).
+
+Un trade hors plan, gagnant ou perdant, déclenche :
+- une **pause** de la durée habituelle, avec verrouillage du compte sur la plateforme ;
+- un bandeau **DÉRIVE ENREGISTRÉE** et l'obligation de cocher « j'ai noté pourquoi je suis entré » avant de valider un nouveau setup ;
+- l'arrêt de la séance à **2 trades hors plan** dans la journée.
+
+Un gain hors plan est traité comme une perte, parce qu'il renforce le réflexe. L'historique de la séance distingue ces trades (⚠, pointillés) et affiche les gagnants et perdants dans le plan contre hors plan.
+
+### Retraits à tout moment (Signature)
+
+Sur le Signature, la prop firm autorise les retraits à tout moment, à partir de 250 $. En financé, l'outil affiche le **retrait possible maintenant** (règle du jour calculée sur le gain du jour et le drawdown restant avant les retraits du jour, moins ce qui est déjà retiré). Après un retrait chez la prop firm, clique sur **J'ai retiré** pour mettre à jour le drawdown restant et le compteur du jour. Après un rechargement de la page, ressaisis le retiré du jour si besoin. Sur le Rapide, les retraits se font en fin de journée.
 
 ### Ajuster le drawdown en cours de séance
 
@@ -76,6 +92,8 @@ Les frais peuvent créer un décalage entre l'outil et ta plateforme. Dans ce ca
 Dans le bloc Compte aussi, modifier le drawdown restant décale automatiquement le gain cumulé et le gain du jour du même montant.
 
 Le bouton **Nouveau compte** remplit les champs pour un compte neuf : drawdown restant = drawdown initial, gain cumulé = 0.
+
+Le bouton **Thème** bascule entre l'affichage clair et sombre (sombre par défaut, le choix n'est pas mémorisé).
 
 ---
 
@@ -102,8 +120,10 @@ Le réglage **Risque minimal par trade ($)** est le plus petit risque que l'outi
 - **Payout minimum de 500 $**, payouts quotidiens, partage de 90 %, retrait max de 5 000 $ par jour (choix de l'outil, non indiqué sur la fiche).
 
 **Signature 10K (règles réelles)**
-- **Coussin minimum de 1 000 $**, puis **coussin progressif** : 50 % du gain du jour se retire, le reste fait grossir la taille jusqu'à **10 micros** (vers 5 000 $ de drawdown restant). Au-delà, tout l'excédent se retire.
-- **Payout minimum de 250 $**, partage de 80 %, pas de limite de perte du jour.
+- **Coussin minimum de 1 000 $** (retraits à partir de 1 500 $ de drawdown restant), puis **coussin progressif** : 50 % du gain du jour se retire entre 1 500 $ et le **coussin plein de 2 000 $**, le reste fait grossir la taille. Au-delà, tout l'excédent se retire.
+- **Risque max par trade en position pleine : 200 $** (réglage dédié, depuis la v45). Coussin plein = risque max en position pleine ÷ risque de croisière (200 $ ÷ 10 % = 2 000 $). Le nombre de contrats se déduit du stop, plafonné à **10 micros**.
+- **Revue toutes les 20 trades** : si 3 trades ou plus ont demandé plus que ce risque max à pleine taille, le risque max monte de 50 $ (coussin plein + 500 $).
+- **Payout minimum de 250 $**, retraits à tout moment, partage de 80 %, pas de limite de perte du jour.
 
 Sous le payout minimum, rien n'est retiré le soir et la somme reste dans le coussin.
 
@@ -126,23 +146,57 @@ Le script contient les fonctions de simulation et l'échelle de dégradation. Da
 En bas de l'outil, **« Fiche des comptes et méthode »** (repliée par défaut) contient :
 - les **règles de chaque compte** (évaluation, financé, payouts), tirées des fiches de la prop firm, avec un comparatif côte à côte ;
 - les **réglages par défaut** de chaque compte et de chaque phase ;
-- la **méthode de calcul** : drawdown statique et suiveur, risque par phase, plafonds, taille en ticks, coussin et retraits, discipline, résultats des simulations, ce qui n'est pas modélisé ;
+- la **méthode de calcul** : drawdown statique et suiveur, risque par phase, plafonds, taille de position, coussin et retraits, discipline, résultats des simulations, ce qui n'est pas modélisé ;
 - un bouton **« Copier la fiche complète (pour une IA) »**. Colle ce texte, avec le fichier HTML, dans une nouvelle conversation ou chez une autre IA : elle reprend le travail sans que tu aies à tout réexpliquer. Si la copie automatique est bloquée, le texte est affiché dans une zone à sélectionner.
 
 **Ajouter un compte :** une entrée dans `PRE` (réglages) et une dans `RULES` (fiche), dans le code. Le sélecteur de compte, le comparatif et la fiche copiable se mettent à jour tout seuls. La procédure complète est dans la fiche elle-même.
 
 ---
 
-## Données conservées dans le navigateur
+## Données conservées et sauvegarde
 
-- **Conservés** : les réglages de chaque compte et de chaque phase (drawdown initial, objectifs, horaires, pertes d'affilée, etc.), ainsi qu'une pause en cours.
-- **Jamais conservés** : le drawdown restant, le gain cumulé, les trades de la séance et les statistiques. Recharger la page ou changer d'appareil repart d'une saisie vide.
+**Dans le navigateur (localStorage, clé `plan17`)**
+- Les **réglages** de chaque compte et de chaque phase, les **numéros de compte** et une **pause** en cours.
+- Depuis la v50, l'**état de la séance** : drawdown restant, gain cumulé, trades, série, hors-plan.
 
-Il n'y a aucune synchronisation entre appareils.
+**Règle de reprise**
+- **Même jour** : tout est restauré tel quel après un rechargement ou une mise à jour de l'outil, sans revalider.
+- **Jour suivant**, en **évaluation** et en **financé tant que le coussin n'est pas plein** : l'outil reprend les cumuls (gain cumulé, plancher du drawdown, jours tradés, meilleur jour, coussin atteint) et applique la clôture de la veille si elle n'avait pas été faite. Les retraits de la veille ne sont pas comptés. Un message te demande de comparer avec ta prop firm, de corriger si besoin, puis de valider.
+- **Financé avec coussin plein** : départ à zéro, l'historique du jour n'a plus d'intérêt.
+- « Même jour » = même date calendaire à Paris.
+
+**Exporter / Importer** (bloc Compte, en bas)
+- **Exporter** : télécharge ou partage un fichier `tiens-le-cap-AAAA-MM-JJ.json`.
+- **Copier** : met la sauvegarde dans le presse-papiers.
+- **Importer un fichier** ou **Coller** : restaure une sauvegarde après confirmation, en remplaçant les données de l'appareil. Une sauvegarde plus ancienne suit la même règle de reprise.
+- La sauvegarde contient les réglages, les numéros de compte et l'état des séances.
+- À utiliser si le navigateur perd ses données ou si tu changes d'appareil. Ouvrir le fichier depuis un autre emplacement ou un autre navigateur repart aussi d'un stockage vide.
+
+Il n'y a aucune synchronisation automatique entre appareils.
 
 ---
 
 ## Changelog
+
+### v51 (09/12/2026)
+- **Champ « Stop technique » supprimé**, ainsi que ce qui en dépendait : la bascule Micro (MNQ) / Mini (NQ), l'affichage du nombre de contrats et le blocage « Stop trop large pour le risque ». L'outil donne le risque proposé en dollars ; le nombre de contrats se déduit sur la plateforme. Le bouton **Perdu** affiche le risque proposé (ou le risque réel saisi).
+- Aucun changement du calcul du risque. Le paragraphe « Taille de position » de la fiche intégrée est réécrit.
+
+### v50 (09/12/2026)
+- **Sauvegarde de la séance** dans le navigateur : trades, série, hors-plan, drawdown restant et gain cumulé survivent à un rechargement ou à une mise à jour de l'outil le même jour, sans revalidation.
+- **Reprise d'un jour à l'autre selon la phase** : évaluation et financé tant que le coussin n'est pas plein reprennent les cumuls après application de la clôture de la veille, avec validation obligatoire ; financé avec coussin plein repart de zéro.
+- **N° de compte** saisi à la main, par compte et par phase, affiché dans le titre du bloc Compte.
+- **Exporter / Copier / Importer / Coller** : sauvegarde au format JSON pour récupérer les données ou changer d'appareil.
+- La fiche intégrée (« Principe », décisions) est mise à jour.
+
+### v45 à v49 (06/12 → 09/12/2026) : documentation reconstituée
+Ces versions n'avaient pas été documentées. Le détail ci-dessous vient de la fiche intégrée et du code de la v49 ; il n'est pas découpé version par version.
+- **Coussin plein et risque max en position pleine (v45)** : un réglage direct remplace le calcul de la v44 (10 micros × 50 $ ÷ 10 %, soit 5 000 $), qui surestimait le coussin par rapport aux stops réels de 20 à 30 $ par micro. Signature financé : risque max en position pleine 200 $, coussin plein 2 000 $, retraits à partir de 1 500 $. Revue du risque max toutes les 20 trades.
+- **Retraits à tout moment sur le Signature** : montant « possible maintenant », bouton « J'ai retiré », minimum de 250 $. Simulation : environ 5 % de retraits en moins qu'en fin de journée, premier payout un jour plus tôt, compte perdu identique.
+- **Trades hors plan** : case à cocher, détection automatique du risque dépassé de plus de 10 %, pause, bandeau DÉRIVE ENREGISTRÉE, obligation de noter pourquoi, arrêt à 2 trades hors plan par jour, historique distinct. Justification : dans le journal du 05/12/2026, 48 % des entrées après un raté étaient incomplètes ou hors plan contre 38 % après un gain.
+- **Stop technique de nouveau en points** (1 point = 4 ticks, converti en interne), après les ticks des v33 et v34. À un moment entre la v34 et la v49, non documenté ; supprimé en v51.
+- Présents dans le code sans avoir été documentés : bouton **Thème** (clair / sombre), balises d'application web (manifest, icônes) et résultats des simulations du 05/12 et du 09/12 dans la fiche intégrée.
+- Si tu as les fichiers v45 à v48, je peux rattacher chaque changement à sa version exacte.
 
 ### v44 (06/12/2026)
 Audit complet du code. Trois défauts corrigés, aucun changement du calcul du risque (comparaison v43 / v44 sur 360 états de compte tirés au hasard, sur les trois comptes et les deux phases : 0 différence).
